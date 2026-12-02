@@ -1,0 +1,25 @@
+src/torchturbo/parallel/fsdp.py
+  s_a95c96884326fd::t_30d2e5e59d72cd 83-85,95
+tests/models/deepseek_v41/test_fsdp_input_precision.py
+  s_a95c96884326fd::t_8f9db632661008 1-3,6-41,43-44,46-54,56-88
+  s_a95c96884326fd::t_62c84591a77bdb 4-5,42,45
+  s_a95c96884326fd::t_7c33a8dce10291 55
+src/torchturbo/engine/backends/fsdp2/backend.py
+  s_a95c96884326fd::t_30d2e5e59d72cd 86,661-664,1237,1248,1284
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "147e40f99804df0d2f06a78a67b2a1bac4da07c1",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zhy02611793 <zhy02611793@antgroup.com>"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_761598624905a3 1-44,46-87,89-142,144-219,224-227,230-268
+  s_a95c96884326fd::t_c75e36ad8b8beb 45,88,143,220-223,228-229
+src/torchturbo/models/deepseek_v41/source_packing_utils.py
+  s_a95c96884326fd::t_761598624905a3 1-228
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_62c84591a77bdb 131-132,135
+  s_a95c96884326fd::t_8f9db632661008 55
+  s_a95c96884326fd::t_2b874cebf519b7 12
+  s_a95c96884326fd::t_c75e36ad8b8beb 1-11,13-54,56-59,64-83,87-130,133-134,136-153
+  s_a95c96884326fd::t_17ef39b7e24af2 84-86
+  s_a95c96884326fd::t_5249125ec71be7 62-63
+  s_a95c96884326fd::t_c6de188ce04d5e 60-61
+src/torchturbo/models/deepseek_v41/__init__.py
+  s_a95c96884326fd::t_761598624905a3 1-9
+src/torchturbo/models/deepseek_v41/source_functools.py
+  s_a95c96884326fd::t_761598624905a3 1-108
+tests/models/deepseek_v41/conftest.py
+  s_a95c96884326fd::t_a4072f2d40c063 1-65
+src/torchturbo/models/deepseek_v41/source_hyper_connections.py
+  s_a95c96884326fd::t_761598624905a3 1-74
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  s_a95c96884326fd::t_8f9db632661008 832,842
+  s_a95c96884326fd::t_17ef39b7e24af2 1603-1605,1609-1615,1620-1627
+  s_a95c96884326fd::t_b09c14faf4c837 1664
+  s_a95c96884326fd::t_5249125ec71be7 1165-1188,1191,1204-1207,1218-1222
+  s_a95c96884326fd::t_2b874cebf519b7 348
+  s_a95c96884326fd::t_a8d3b919d1ceba 1542,1544,1546,1548
+  s_a95c96884326fd::t_c75e36ad8b8beb 1357,1362-1363,1559-1560
+  s_a95c96884326fd::t_761598624905a3 1-347,349-831,833-841,843-1164,1189-1190,1192-1203,1208-1217,1223-1356,1358-1361,1364-1369,1373-1541,1543,1545,1547,1549-1558,1561-1564,1573-1602,1606-1608,1616-1619,1628-1663,1665-1767,1773-1786
+  s_a95c96884326fd::t_ba1209e89690d4 1370-1372,1565-1572,1768-1772
+src/torchturbo/models/deepseek_v41/mfu.py
+  s_a95c96884326fd::t_761598624905a3 1-240
+tests/models/deepseek_v41/test_mfu.py
+  s_a95c96884326fd::t_761598624905a3 1-159
+src/torchturbo/models/deepseek_v41/parallel_plan.py
+  s_a95c96884326fd::t_c75e36ad8b8beb 1-2,4-14,20-26
+  s_a95c96884326fd::t_2b874cebf519b7 15-18
+  s_a95c96884326fd::t_5249125ec71be7 3,19
+tests/models/deepseek_v41/test_native.py
+  s_a95c96884326fd::t_a4072f2d40c063 7,156
+  s_a95c96884326fd::t_57f6fa1187a085 134-136,138-155,157-167
+  s_a95c96884326fd::t_6ed50f1cc83c2f 1-6,8-73,75-114
+  s_a95c96884326fd::t_5249125ec71be7 74
+  s_a95c96884326fd::t_62c84591a77bdb 115-116
+  s_a95c96884326fd::t_ba1209e89690d4 117-133,137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "c9035ac9df12975d8103175ee81e7442612bd76a",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zhy02611793 <zhy02611793@antgroup.com>"
+    }
+  }
+}
