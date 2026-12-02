@@ -1,0 +1,72 @@
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_41ac1bc299f117 15
+  s_a95c96884326fd::t_05931c8ad0ea7e 14,16
+src/torchturbo/models/deepseek_v41/moe.py
+  s_a95c96884326fd::t_f609bdd2af54ee 55-59,71-72
+tests/ops/npu/test_deepseek_v41_lightning_indexer.py
+  s_a95c96884326fd::t_a96151c8d307d6 55-91
+  s_a95c96884326fd::t_bac35994b505a6 25
+  s_a95c96884326fd::t_30ab0d06a2bf98 1-24,26-54
+src/torchturbo/models/deepseek_v41/npu_compressor.py
+  s_a95c96884326fd::t_83dd4f34f86558 26-27,35,39-41
+  s_a95c96884326fd::t_41ac1bc299f117 1-25,28-34,36-38
+src/torchturbo/models/deepseek_v41/lightning_indexer.py
+  s_a95c96884326fd::t_05931c8ad0ea7e 42,57-58
+  s_a95c96884326fd::t_0d0c403e6a76c6 1-19,24-41,43-56,59-113
+  s_a95c96884326fd::t_bac35994b505a6 20-23
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  s_a95c96884326fd::t_f609bdd2af54ee 389,469-474,488,494,503,528,530,552,599-601,784,855-864,1339,1392-1398,1404,1466-1470,1598,1755-1760
+  s_a95c96884326fd::t_76dc6a7a15378c 851-854
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_05931c8ad0ea7e 93-95,102-104
+  s_a95c96884326fd::t_a96151c8d307d6 96-101,109-112
+  s_a95c96884326fd::t_163e3347dde4b3 108,113
+  s_a95c96884326fd::t_41ac1bc299f117 105-107,114-116
+  s_a95c96884326fd::t_f609bdd2af54ee 69,87,89-92,142-145
+tests/ops/npu/test_deepseek_v41_sparse_attention.py
+  s_a95c96884326fd::t_b40145775bc80e 72-95
+  s_a95c96884326fd::t_d0da11e42c561e 1-71,96-107
+src/torchturbo/models/deepseek_v41/sparse_attention.py
+  s_a95c96884326fd::t_e014c6a4dbf489 57-60,106,131-134,151,154-163,168-169,177,180-183
+  s_a95c96884326fd::t_f609bdd2af54ee 9,11,37-49
+  s_a95c96884326fd::t_cad8d015f214df 1-8,10,12-36,50-56,61-105,107-130,135-150,152-153,164-167,170-176,178-179,184
+src/torchturbo/models/deepseek_v41/sequence_parallel.py
+  s_a95c96884326fd::t_f92bd9e7a744b5 34-37
+  s_a95c96884326fd::t_41d615c6b61d43 1-3,6-7,9-33,38
+  s_a95c96884326fd::t_05931c8ad0ea7e 4,49-51,55,64-67
+  s_a95c96884326fd::t_f609bdd2af54ee 5,8,39-48,56-59,63
+  s_a95c96884326fd::t_41ac1bc299f117 52-54,60-62
+tests/models/deepseek_v41/test_sparse_contract.py
+  s_a95c96884326fd::t_76dc6a7a15378c 1-2,4-5,7,18-34
+  s_a95c96884326fd::t_bac35994b505a6 3,6,11-17
+  s_a95c96884326fd::t_f92bd9e7a744b5 8-9,35-47
+  s_a95c96884326fd::t_e014c6a4dbf489 10,48-69
+tests/ops/npu/test_deepseek_v41_compressor.py
+  s_a95c96884326fd::t_1869a64e4801b6 1-38
+src/torchturbo/models/deepseek_v41/csa2_kernels/CSA2_compressor.py
+  s_a95c96884326fd::t_e9bc4408b08d06 1-168
+src/torchturbo/models/deepseek_v41/csa2_kernels/CSA2_compressor_bwd_impl.py
+  s_a95c96884326fd::t_a1a4a32b32bd6e 1-751
+src/torchturbo/models/deepseek_v41/csa2_kernels/CSA2_compressor_fwd_impl.py
+  s_a95c96884326fd::t_18db9c487f1701 1-737
+src/torchturbo/models/deepseek_v41/csa2_kernels/LICENSE
+  s_a95c96884326fd::t_3a23bc8ea4aee6 1-38
+src/torchturbo/models/deepseek_v41/csa2_kernels/__init__.py
+  s_a95c96884326fd::t_885e5e35c60dcc 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "3266bede4bb1dcdb0278830d7ca7434fb152e0e4",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
