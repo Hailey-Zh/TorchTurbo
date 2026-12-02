@@ -1,0 +1,29 @@
+"""Native DeepSeek V4.1 FSDP2 plan."""
+
+from ...parallel import FSDPParallelPlan, FSDPPlanSpec
+
+
+def get_parallel_plan() -> FSDPParallelPlan:
+    fp32_parameters = (
+        "hc_attn_fn", "hc_attn_base", "hc_attn_scale",
+        "hc_ffn_fn", "hc_ffn_base", "hc_ffn_scale",
+        "attn_sink", "compressor.wkv.weight", "compressor.wgate.weight",
+    )
+    return FSDPParallelPlan(
+        plan={
+            # A decoder owns its native expert modules and CSA2 projections.
+            "layers.*": FSDPPlanSpec(
+                standalone_world_shard=True,
+                activation_checkpoint=True,
+                cast_forward_inputs=False,
+            ),
+            # The Native vocab projection and backend chunked loss both use
+            # the original FP32 head weight and FP32 projection activations.
+            "head": FSDPPlanSpec(no_shard=True),
+            # Engram runs before the decoder boundary so it needs its own unit.
+            "layers.*.engram": FSDPPlanSpec(standalone_world_shard=True),
+            **{f"**.{name}": FSDPPlanSpec(no_shard=True) for name in fp32_parameters},
+        },
+        sp_size=1,
+        ep_size=1,
+    )
