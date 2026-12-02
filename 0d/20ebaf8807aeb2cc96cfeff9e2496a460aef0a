@@ -1,0 +1,53 @@
+tests/models/deepseek_v41/test_reference_native.py
+  s_a95c96884326fd::t_61bfc714b56f9b 1-44,47,51-52,54-64,66-85,87-103,105-125,128-153
+  s_a95c96884326fd::t_8418b64805f932 48-50,53,104
+  s_a95c96884326fd::t_2218696bbb27d6 45-46
+  s_a95c96884326fd::t_13160217577265 65
+  s_a95c96884326fd::t_50e26ee23cd59b 86
+  s_a95c96884326fd::t_b2ff4c568956a4 126-127
+tests/models/deepseek_v41/reference_native.py
+  s_a95c96884326fd::t_fa5b7e3a3de843 1-20,23-24,26-29,31-51,54-88,90-143,145-166,168-192,197-216
+  s_a95c96884326fd::t_8418b64805f932 52-53,89,144,167
+  s_a95c96884326fd::t_3a5967da6b0937 21-22,25,30
+  s_a95c96884326fd::t_ad012d2dadd01e 193-196
+src/torchturbo/models/deepseek_v41/__init__.py
+  s_a95c96884326fd::t_2cf1026a2e58b0 1-9
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_e721b25f5857ea 1-265
+src/torchturbo/models/deepseek_v41/hyper_connections.py
+  s_a95c96884326fd::t_ede44d8291f402 1-74
+src/torchturbo/models/deepseek_v41/mfu.py
+  s_a95c96884326fd::t_fe30db81f06d2f 1-240
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_77628683079535 1-154
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  s_a95c96884326fd::t_2ff0082126c483 1-1799
+src/torchturbo/models/deepseek_v41/packing_utils.py
+  s_a95c96884326fd::t_792d2a032ace15 1-228
+src/torchturbo/models/deepseek_v41/parallel_plan.py
+  s_a95c96884326fd::t_71d6a1f7d1b9d9 1-29
+src/torchturbo/models/deepseek_v41/tensor_cache.py
+  s_a95c96884326fd::t_6018ea757b2ed7 1-108
+tests/models/deepseek_v41/conftest.py
+  s_a95c96884326fd::t_305ccabd7eb440 1-65
+tests/models/deepseek_v41/test_mfu.py
+  s_a95c96884326fd::t_8c47ac5f57757d 1-159
+tests/models/deepseek_v41/test_native.py
+  s_a95c96884326fd::t_f181d5a99fd685 1-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "0d20ebaf8807aeb2cc96cfeff9e2496a460aef0a",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
