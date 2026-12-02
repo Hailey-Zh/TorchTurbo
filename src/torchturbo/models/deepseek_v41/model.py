@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from typing import Any, Iterator
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any, Iterator
 
 import torch
 from torch import nn
@@ -12,13 +13,16 @@ from transformers import AutoModelForCausalLM
 from ...engine.config import EngineConfig
 from ...engine.metrics.flops import BaseModelFlops
 from ...parallel import FSDPParallelPlan
-from ...utils.flash_attn_utils import cu_seqlens_to_segment_ids
 from ..base import TurboModel
 from ..registry import register_model
 from ..weight_converter import BaseWeightConverter
 from .configuration_deepseek_v41 import DeepseekV41Config
 from .modeling_deepseek_v41 import DeepseekV41ForCausalLM
+from .packed_metadata import PackedAttentionMetadata
 from .parallel_plan import get_parallel_plan
+
+if TYPE_CHECKING:
+    from ..modules.attention.ulysses import SequenceParallelInputSlicingSpec
 
 
 class DeepseekV41WeightConverter(BaseWeightConverter):
@@ -101,6 +105,22 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
 
         return DeepseekV41Flops
 
+    def get_sequence_parallel_input_slicing_spec(self) -> SequenceParallelInputSlicingSpec:
+        """Keep boundary metadata global and slice token-aligned model inputs.
+
+        The Engine text batch uses input_ids to determine the padded width.
+        Embedding callers align their global tensor to that width with
+        PackedAttentionMetadata.align_inputs_embeds before invoking the slicer.
+        """
+        from ..modules.attention.ulysses import SequencePadding
+
+        spec = super().get_sequence_parallel_input_slicing_spec()
+        return replace(
+            spec,
+            sliced_inputs=(*spec.sliced_inputs, ("inputs_embeds", 1)),
+            padded_inputs=(*spec.padded_inputs, ("attention_mask", SequencePadding.ZERO)),
+        )
+
     def on_prepare_inputs(
         self,
         inputs: dict[str, Any],
@@ -123,19 +143,15 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
             raise ValueError("Packed query/key boundaries must be one-dimensional int32 tensors.")
         if cu_q.device != cu_k.device or not torch.equal(cu_q, cu_k):
             raise ValueError("Packed text SFT requires identical query/key boundaries.")
-        lengths = cu_q.diff()
         width = input_ids.shape[-1]
-        if cu_q[0] != 0 or cu_q[-1] > width or torch.any(lengths <= 0):
-            raise ValueError("Packed boundaries must increase from zero within the token row.")
-        max_length = int(lengths.max())
+        cu_q = cu_q.to(input_ids.device)
+        metadata = PackedAttentionMetadata.from_boundaries(cu_q, width)
+        max_length = int(cu_q.diff().max())
         if any(prepared.get(key) != max_length for key in ("max_length_q", "max_length_k")):
             raise ValueError("Packed maximum query/key length must match the longest sample.")
-        cu_q = cu_q.to(input_ids.device)
         prepared["cu_seq_lens_q"] = prepared["cu_seq_lens_k"] = cu_q
-        segments = cu_seqlens_to_segment_ids(cu_q, width)
-        token_indices = torch.arange(width, device=input_ids.device)
-        positions = token_indices - cu_q[(segments - 1).clamp_min(0)]
-        positions = positions.masked_fill(segments == 0, 0)
+        segments = metadata.segment_ids
+        positions = metadata.position_ids
         provided = prepared.get("position_ids")
         if provided is None:
             prepared["position_ids"] = positions
