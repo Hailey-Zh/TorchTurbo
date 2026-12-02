@@ -1,0 +1,44 @@
+scripts/runs/deepseek_v41/npu_engine_smoke.py
+  s_a95c96884326fd::t_234e7bafb0afa8 76,90
+  s_a95c96884326fd::t_6172c739b5eb1a 10,72-73,91-92,94,101
+  s_a95c96884326fd::t_592acea166fa75 1-9,11-71,74-75,77-89,93,95-100,102-113
+scripts/runs/deepseek_v41/validate_l1.py
+  s_a95c96884326fd::t_911b8ac844330d 1,6,28,31-33,79-176,182-193,201-202,210,212,215-226,228-259,272-276
+  s_a95c96884326fd::t_592acea166fa75 2-5,7-27,29-30,34-52,56-78,177-181,194-200,203-209,211,213-214,227,260-271,277-309,311-339
+  s_a95c96884326fd::t_234e7bafb0afa8 53-55,310
+scripts/runs/deepseek_v41/npu_sft.py
+  s_a95c96884326fd::t_aaf88ed3f45ea8 1-105
+scripts/runs/deepseek_v41/README.md
+  s_a95c96884326fd::t_234e7bafb0afa8 32-54
+  s_a95c96884326fd::t_592acea166fa75 1-31
+tests/models/deepseek_v41/test_engine.py
+  s_a95c96884326fd::t_592acea166fa75 1-310
+scripts/runs/deepseek_v41/validate_l1.sh
+  s_a95c96884326fd::t_592acea166fa75 1-4
+src/torchturbo/models/deepseek_v41/parallel_plan.py
+  s_a95c96884326fd::t_592acea166fa75 3-6,23-25
+  s_a95c96884326fd::t_257d354e92120e 26
+scripts/runs/deepseek_v41/npu_packing.py
+  s_a95c96884326fd::t_47f0652ddfd532 42,106
+  s_a95c96884326fd::t_c32c7bdf3886bb 1-41,43-105,107-150
+scripts/runs/deepseek_v41/validation_l1.yaml
+  s_a95c96884326fd::t_592acea166fa75 1-17
+src/torchturbo/models/deepseek_v41/moe.py
+  s_a95c96884326fd::t_592acea166fa75 1-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "93e6245910dae8aa735cb1469bd3dc79a5f61e29",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
