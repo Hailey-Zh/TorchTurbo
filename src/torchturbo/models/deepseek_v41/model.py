@@ -66,6 +66,7 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
             for model_op, dispatch_op, required in (
                 ("rms_norm", "rms_norm", "npu_rms_norm"),
                 ("gated_activation", "swiglu", "npu_fused_swiglu"),
+                ("sparse_attention", "sparse_flash_mla", "npu_sparse_flash_mla"),
             ):
                 override = engine_config.ops.overrides.get(dispatch_op, required)
                 if model_op in fused_ops and override != required:
@@ -83,8 +84,33 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         if engine_config.mtp.enabled:
             raise NotImplementedError("DeepSeek V4.1 Native training supports the text backbone only.")
         if engine_config.parallel_plan is not None:
-            if engine_config.parallel_plan.sp_size != 1:
+            if engine_config.parallel_plan.sp_size != 1 and "sparse_attention" not in fused_ops:
                 raise NotImplementedError("DeepSeek V4.1 Native training requires SP=1.")
+        if "sparse_attention" in fused_ops:
+            from .sparse_attention import check_mla_config
+
+            check_mla_config(config.text_config, engine_config.mixed_precision)
+        if "lightning_indexer" in fused_ops:
+            if "sparse_attention" not in fused_ops:
+                raise ValueError("Fused DeepSeek V4.1 Indexer requires the packed sparse_attention route.")
+            text_config = config.text_config
+            if not any(
+                0 <= index < len(text_config.compress_ratios) and text_config.compress_ratios[index] > 0
+                for index in text_config.index_source_layer_ids
+            ):
+                raise ValueError("Fused DeepSeek V4.1 Indexer requires a compressed index source layer.")
+            from .lightning_indexer import check_indexer_kernels
+
+            check_indexer_kernels(config.text_config)
+        if "csa2_compressor" in fused_ops:
+            if "sparse_attention" not in fused_ops:
+                raise ValueError("Fused CSA2 compressor requires the packed sparse_attention route.")
+            text_config = config.text_config
+            if not any(
+                0 <= index < len(text_config.compress_ratios) and text_config.compress_ratios[index] == 2
+                for index in text_config.kv_source_layer_ids
+            ):
+                raise ValueError("Fused CSA2 compressor requires a KV source layer with compression ratio 2.")
         if engine_config.activation_checkpointing.enabled and engine_config.activation_checkpointing.use_reentrant:
             raise NotImplementedError("DeepSeek V4.1 requires non-reentrant activation checkpointing.")
         with super().init_context(config, engine_config):
@@ -110,6 +136,10 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
             from .npu import install_fused_ops
 
             install_fused_ops(self)
+            if "sparse_attention" in self.config.text_config.npu_fused_ops:
+                from .sequence_parallel import install_sequence_parallel
+
+                install_sequence_parallel(self, parallel_context["sp"])
 
     def on_materialized(self) -> None:
         self._freeze_fixed_parameters()

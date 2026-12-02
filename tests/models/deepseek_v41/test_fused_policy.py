@@ -48,3 +48,33 @@ def test_mhc_rejects_unsupported_arch22_configuration_before_loading_kernels(cha
     config = DeepseekV41Config(text_config={"npu_fused_ops": ["mhc_pre"], **changes})
     with pytest.raises(ValueError, match=error):
         check_fused_ops(config.text_config)
+
+
+@pytest.mark.parametrize(
+    "hidden_size,disabled,cann_available,expect_cann",
+    [(5120, False, True, True), (128, False, True, False), (5120, True, True, False),
+     (5120, False, False, False)],
+)
+def test_csa2_selects_cann_or_native(
+    monkeypatch, hidden_size, disabled, cann_available, expect_cann,
+):
+    import sys
+    from types import SimpleNamespace
+
+    from torchturbo.models.deepseek_v41 import npu_compressor
+
+    def vendor_compressor(*args, **kwargs):
+        pytest.fail("Provider selection should not execute the kernel.")
+
+    monkeypatch.setenv("TORCH_TURBO_DISABLE_V41_FUSED_COMPRESSOR", "1" if disabled else "0")
+    monkeypatch.setitem(
+        sys.modules, "cann_ops_transformer",
+        SimpleNamespace(compressor=vendor_compressor) if cann_available else None,
+    )
+    selected = npu_compressor.select_compressor(hidden_size)
+
+    if expect_cann:
+        assert selected.func is npu_compressor.compress_csa2
+        assert selected.keywords["cann"] is vendor_compressor
+    else:
+        assert selected is None

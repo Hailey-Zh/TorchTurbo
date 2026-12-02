@@ -11,7 +11,9 @@ from typing import Any
 from transformers import AutoConfig, PretrainedConfig
 
 
-NPU_FUSED_OPS = frozenset(("rms_norm", "mhc_pre", "mhc_post", "gated_activation"))
+NPU_FUSED_OPS = frozenset((
+    "rms_norm", "mhc_pre", "mhc_post", "gated_activation", "sparse_attention", "lightning_indexer", "csa2_compressor",
+))
 
 
 class DeepseekV41TextConfig(PretrainedConfig):
