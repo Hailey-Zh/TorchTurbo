@@ -11,6 +11,9 @@ from typing import Any
 from transformers import AutoConfig, PretrainedConfig
 
 
+NPU_FUSED_OPS = frozenset(("rms_norm", "mhc_pre", "mhc_post", "gated_activation"))
+
+
 class DeepseekV41TextConfig(PretrainedConfig):
     r"""Configuration for the DeepSeek V4.1 text backbone.
 
@@ -81,6 +84,7 @@ class DeepseekV41TextConfig(PretrainedConfig):
         engram_pad_token_id=2,
         engram_compressed_vocab_size=99092,
         num_nextn_predict_layers=0,
+        npu_fused_ops: list[str] | None = None,
         **kwargs,
     ):
         # Flatten the YaRN dict into the plain attributes consumed by the
@@ -109,6 +113,13 @@ class DeepseekV41TextConfig(PretrainedConfig):
         self.o_groups = o_groups
         self.hidden_act = hidden_act
         self.swiglu_limit = swiglu_limit
+        if npu_fused_ops is not None and (
+            not isinstance(npu_fused_ops, (list, tuple))
+            or any(not isinstance(name, str) or name not in NPU_FUSED_OPS for name in npu_fused_ops)
+            or len(npu_fused_ops) != len(set(npu_fused_ops))
+        ):
+            raise ValueError(f"npu_fused_ops must list distinct ops from {sorted(NPU_FUSED_OPS)}.")
+        self.npu_fused_ops = list(npu_fused_ops or ())
         self.rms_norm_eps = rms_norm_eps
         self.attention_bias = attention_bias
         self.attention_dropout = attention_dropout

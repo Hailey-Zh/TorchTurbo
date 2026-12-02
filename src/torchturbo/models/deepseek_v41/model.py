@@ -10,9 +10,11 @@ import torch
 from torch import nn
 from transformers import AutoModelForCausalLM
 
-from ...engine.config import EngineConfig
+from ...engine.config import EngineConfig, MixedPrecisionPolicy
 from ...engine.metrics.flops import BaseModelFlops
+from ...ops import OpPolicy
 from ...parallel import FSDPParallelPlan
+from ...runtime import TurboDevice, get_device_runtime
 from ..base import TurboModel
 from ..registry import register_model
 from ..weight_converter import BaseWeightConverter
@@ -57,6 +59,27 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
     @classmethod
     @contextmanager
     def init_context(cls, config: DeepseekV41Config, engine_config: EngineConfig) -> Iterator[None]:
+        fused_ops = config.text_config.npu_fused_ops
+        if fused_ops:
+            if engine_config.ops.policy is OpPolicy.NATIVE:
+                raise ValueError("DeepSeek V4.1 npu_fused_ops cannot be used with policy=native.")
+            for model_op, dispatch_op, required in (
+                ("rms_norm", "rms_norm", "npu_rms_norm"),
+                ("gated_activation", "swiglu", "npu_fused_swiglu"),
+            ):
+                override = engine_config.ops.overrides.get(dispatch_op, required)
+                if model_op in fused_ops and override != required:
+                    raise ValueError(f"DeepSeek V4.1 {model_op} requires ops.overrides.{dispatch_op}={required}.")
+            if (
+                {"mhc_pre", "mhc_post"}.intersection(fused_ops)
+                and engine_config.mixed_precision is not MixedPrecisionPolicy.BF16
+            ):
+                raise ValueError("Fused DeepSeek V4.1 mHC requires BF16 Engine mixed precision.")
+            if get_device_runtime().turbo_device is not TurboDevice.NPU:
+                raise ValueError("DeepSeek V4.1 npu_fused_ops requires the NPU runtime.")
+            from .npu import check_fused_ops
+
+            check_fused_ops(config.text_config)
         if engine_config.mtp.enabled:
             raise NotImplementedError("DeepSeek V4.1 Native training supports the text backbone only.")
         if engine_config.parallel_plan is not None:
@@ -83,6 +106,10 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         for layer in self.layers:
             if layer.is_kv_source and isinstance(layer, FSDPModule):
                 register_fsdp_forward_method(layer, "publish_shared")
+        if self.config.text_config.npu_fused_ops:
+            from .npu import install_fused_ops
+
+            install_fused_ops(self)
 
     def on_materialized(self) -> None:
         self._freeze_fixed_parameters()
