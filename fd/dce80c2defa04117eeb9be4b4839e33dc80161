@@ -1,0 +1,30 @@
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_1ea0bdc4f4a401 9-10,210-218,248,252,256,260
+tests/models/deepseek_v41/test_engine.py
+  s_a95c96884326fd::t_bbf6f9b01fa0a3 136,240-276
+  s_a95c96884326fd::t_71e638c0698e8e 85,104-105,114,122-131,169-175,226-239,277-310
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  s_a95c96884326fd::t_1ea0bdc4f4a401 26,41,340-341,366-367,649-656,759,1366-1367,1369-1374,1571-1572,1626-1628,1635,1638,1641,1644-1645,1662-1663
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_1ea0bdc4f4a401 14,72
+src/torchturbo/models/deepseek_v41/parallel_plan.py
+  s_a95c96884326fd::t_1ea0bdc4f4a401 27-29
+tests/models/deepseek_v41/test_native.py
+  s_a95c96884326fd::t_a57153448525f1 127-129,170-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "fddce80c2defa04117eeb9be4b4839e33dc80161",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zhy02611793 <zhy02611793@antgroup.com>"
+    }
+  }
+}
