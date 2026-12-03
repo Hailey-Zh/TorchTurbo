@@ -1,0 +1,26 @@
+docs/models/deepseek_v41.md
+  h_f931e2798381e6 1-9
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  h_f931e2798381e6 15
+src/torchturbo/models/deepseek_v41/model.py
+  h_f931e2798381e6 105-113
+src/torchturbo/models/deepseek_v41/npu.py
+  h_f931e2798381e6 3,5,18,451-527,537-539,545-547
+tests/models/deepseek_v41/test_cann_compressor.py
+  h_f931e2798381e6 1-75
+tests/models/deepseek_v41/test_fused_policy.py
+  h_f931e2798381e6 51-80
+tests/ops/npu/test_deepseek_v41_compressor.py
+  h_f931e2798381e6 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "5f05d1fb89a5166bfd81fed755b5c99ad2ec476e",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
