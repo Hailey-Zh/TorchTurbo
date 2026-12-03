@@ -90,6 +90,8 @@ class DeepseekV41TextConfig(PretrainedConfig):
         train_engram: bool = False,
         num_nextn_predict_layers=0,
         npu_fused_ops: list[str] | None = None,
+        *,
+        ac_offload_input_to_cpu: bool = False,
         **kwargs,
     ):
         # Flatten the YaRN dict into the plain attributes consumed by the
@@ -168,6 +170,9 @@ class DeepseekV41TextConfig(PretrainedConfig):
             raise ValueError("DeepSeek V4.1 Engram tables are frozen in this training path.")
         self.engram_host_offload = engram_host_offload
         self.train_engram = train_engram
+        if not isinstance(ac_offload_input_to_cpu, bool):
+            raise ValueError("ac_offload_input_to_cpu must be a boolean.")
+        self.ac_offload_input_to_cpu = ac_offload_input_to_cpu
 
         self.hc_mult = hc_mult
         self.hc_sinkhorn_iters = hc_sinkhorn_iters

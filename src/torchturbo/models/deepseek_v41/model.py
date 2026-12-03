@@ -20,6 +20,7 @@ from ...runtime import TurboDevice, get_device_runtime
 from ..base import TurboModel
 from ..registry import register_model
 from ..weight_converter import BaseWeightConverter, StreamedHFParameter
+from .activation_offload import engine_ac_offload, offload_decoder_residual
 from .configuration_deepseek_v41 import DeepseekV41Config
 from .host_offload_embedding import FrozenHostEmbedding
 from .modeling_deepseek_v41 import DeepseekV41ForCausalLM
@@ -153,15 +154,20 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
                 for index in text_config.kv_source_layer_ids
             ):
                 raise ValueError("Fused CSA2 compressor requires a KV source layer with compression ratio 2.")
-        if engine_config.activation_checkpointing.enabled and engine_config.activation_checkpointing.use_reentrant:
+        ac_config = engine_config.activation_checkpointing
+        if text.ac_offload_input_to_cpu and (not ac_config.enabled or ac_config.use_reentrant):
+            raise ValueError("DeepSeek V4.1 AC input offload requires enabled non-reentrant checkpointing.")
+        if ac_config.enabled and ac_config.use_reentrant:
             raise NotImplementedError("DeepSeek V4.1 requires non-reentrant activation checkpointing.")
         with super().init_context(config, engine_config):
             config._attn_implementation = "eager"
             state = cls._force_config_dtype_float32(config.text_config)
             plan_token = _host_engram_plan.set(text.engram_host_offload)
+            offload_token = engine_ac_offload.set(text.ac_offload_input_to_cpu)
             try:
                 yield
             finally:
+                engine_ac_offload.reset(offload_token)
                 _host_engram_plan.reset(plan_token)
                 cls._restore_config_dtype(config.text_config, state)
 
@@ -171,6 +177,12 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
 
     def on_parallelized(self, parallel_context: dict[str, Any]) -> None:
         from torch.distributed.fsdp import FSDPModule, register_fsdp_forward_method
+
+        if self.config.text_config.ac_offload_input_to_cpu:
+            if any("_tt_original_forward" not in vars(layer) for layer in self.layers):
+                raise ValueError("DeepSeek V4.1 AC input offload requires checkpointing every decoder layer.")
+            for layer in self.layers:
+                offload_decoder_residual(layer)
 
         # Shared KV is published before the layer's checkpointed forward.
         for layer in self.layers:

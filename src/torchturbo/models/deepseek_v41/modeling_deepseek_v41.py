@@ -55,6 +55,7 @@ from .hyper_connections import (
     HcPost,
 )
 from . import packing_utils as pu
+from .activation_offload import engine_ac_offload
 from .configuration_deepseek_v41 import DeepseekV41Config
 
 from .tensor_cache import cache
@@ -1620,6 +1621,8 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         text_config = config.text_config
         if text_config.indexer_kl_loss_coeff and not self._supports_indexer_kl:
             raise NotImplementedError("Indexer KL training is unavailable in the Native model.")
+        if text_config.ac_offload_input_to_cpu and not engine_ac_offload.get():
+            raise NotImplementedError("AC input offload requires the TorchTurbo Engine.")
         if text_config.num_nextn_predict_layers > 0:
             raise NotImplementedError(
                 "DeepSeek V4.1 Native training does not support MTP layers."
