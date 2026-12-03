@@ -29,7 +29,7 @@ Deliberate differences vs deepseek_v4 modeling: delayed hyper-connections
 (coefficient sets apply one sublayer later; no learned hc_head parameters),
 no extra per-head q norm, no hadamard rotation in the indexer, no ape/overlap
 in the compressor, no hash routing, and RMSNorm casts back to the input
-dtype. The optional NPU indexer auxiliary loss is attached by the NPU adapter.
+dtype. The optional Indexer KL loss is produced by the packed NPU SFT path.
 
 Cross-layer tensors (CSA2 shared slots, delayed hc pre-mix) flow between
 per-layer checkpoint regions; this requires NON-REENTRANT activation
@@ -876,6 +876,7 @@ class DeepseekV41Attention(nn.Module):
         candidates: Optional[torch.Tensor],
         attention_mask: torch.Tensor = None,
         position_ids: torch.LongTensor = None,
+        sft_kl_supervised: Optional[torch.Tensor] = None,
         **kwargs,
     ):
         bsz, seqlen, _ = hidden_states.size()
@@ -913,16 +914,25 @@ class DeepseekV41Attention(nn.Module):
             # Shared slots persist across the decoder stack. SWA layers only
             # consume original KV, even after a preceding CSA source.
             kv_compress = used_topk = None
+        auxiliary_sum = None
         if self.sequence_parallel is None:
             o = self.inner_attention_ops(q, kv, window_topk, kv_compress, used_topk, self.attn_sink)
         else:
             from .packing_utils import metadata_from_segments
             from .npu import packed_sparse_attention
 
+            metadata = metadata_from_segments(attention_mask)
             o = packed_sparse_attention(
                 q, kv, kv_compress, used_topk, self.attn_sink, self.inner_attention_ops.softmax_scale,
-                self.compress_ratio, metadata_from_segments(attention_mask), self.sequence_parallel.rank,
+                self.compress_ratio, metadata, self.sequence_parallel.rank,
             )
+            if sft_kl_supervised is not None:
+                from .indexer_kl import layer_indexer_kl_sum
+
+                auxiliary_sum = layer_indexer_kl_sum(
+                    self, hidden_states, position_ids, q, kv, kv_compress, window_topk,
+                    used_topk, index_k, metadata, sft_kl_supervised,
+                )
 
         inv_freq = self.inv_freq_yarn if self.compress_ratio > 0 else self.inv_freq_plain
         attn_output = self.post_attention_ops(
@@ -935,6 +945,8 @@ class DeepseekV41Attention(nn.Module):
             self.wo_a,
             self.wo_b,
         )
+        if sft_kl_supervised is not None:
+            return attn_output, new_topk, auxiliary_sum
         return attn_output, new_topk
 
     def init_weights(self, init_std: float):
@@ -1161,7 +1173,7 @@ class DeepseekV41DecoderLayer(nn.Module):
         )
         compress_kv = _rope_tail(latent, inv_freq, block_positions, attn.rope_head_dim)
         if attn.indexer is not None and attn.indexer.owns_k:
-            index_k = attn.indexer.compute_index_k(latent, inv_freq, block_positions)
+            index_k = attn.indexer.compute_index_k(latent.detach(), inv_freq, block_positions)
         if attn.is_index_source:
             qr = attn.q_norm(attn.wq_a(x))
             topk, new_candidates = attn.indexer.score(
@@ -1188,6 +1200,7 @@ class DeepseekV41DecoderLayer(nn.Module):
         candidates: Optional[torch.Tensor],
         attention_mask: Optional[torch.Tensor] = None,
         position_ids: Optional[torch.LongTensor] = None,
+        sft_kl_supervised: Optional[torch.Tensor] = None,
         **kwargs,
     ):
         """Run the sublayers on the stream after this layer's Engram."""
@@ -1200,7 +1213,7 @@ class DeepseekV41DecoderLayer(nn.Module):
             self.hc_attn_base, pre_mix,
         )
         hidden_states = self.attn_norm(hidden_states)
-        attn_output, new_topk = self.attn(
+        attention = self.attn(
             hidden_states,
             compress_kv,
             index_k,
@@ -1208,7 +1221,9 @@ class DeepseekV41DecoderLayer(nn.Module):
             candidates,
             attention_mask,
             position_ids,
+            sft_kl_supervised,
         )
+        attn_output, new_topk = attention[:2]
         hidden_states = self.hc_post(attn_output, residual, attn_post, attn_comb)
 
         # FFN sublayer: the ffn pre-mix becomes the next layer's attention
@@ -1225,6 +1240,8 @@ class DeepseekV41DecoderLayer(nn.Module):
             valid = attention_mask[:, self.sequence_parallel.span(hidden_states.size(1))].ne(0)
             hidden_states = self.ffn(hidden_states, valid_tokens=int(valid.sum()))
         hidden_states = self.hc_post(hidden_states, residual, ffn_post, ffn_comb)
+        if sft_kl_supervised is not None:
+            return hidden_states, ffn_pre, new_topk, attention[2]
         return hidden_states, ffn_pre, new_topk
 
     def init_weights(self, init_std: float):
@@ -1355,8 +1372,6 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         # LLaMA-Factory reads this metadata even for training without generation.
         self.generation_config = GenerationConfig.from_model_config(config)
         text_config = config.text_config
-        if text_config.indexer_kl_loss_coeff != 0:
-            raise NotImplementedError("Indexer KL training is unavailable in the Native model.")
         if text_config.num_nextn_predict_layers > 0:
             raise NotImplementedError(
                 "DeepSeek V4.1 Native training does not support MTP layers."
@@ -1405,7 +1420,7 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
 
     def _freeze_fixed_parameters(self) -> None:
         for module in self.modules():
-            if isinstance(module, DeepseekV41Indexer):
+            if isinstance(module, DeepseekV41Indexer) and not self.config.text_config.indexer_kl_loss_coeff:
                 module.requires_grad_(False)
             elif isinstance(module, DeepseekV41Engram):
                 module.embed.weight.requires_grad_(False)
@@ -1461,6 +1476,7 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         output_attentions: Optional[bool] = None,
         output_hidden_states: Optional[bool] = None,
         return_dict: Optional[bool] = None,
+        sft_kl_supervised: Optional[torch.Tensor] = None,
         **kwargs: Any,
     ) -> CausalLMOutputWithPast | tuple:
         """The packed metadata keys added by the engine (``cu_seqlens``,
@@ -1473,6 +1489,12 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         output_hidden_states = (
             output_hidden_states if output_hidden_states is not None else False
         )
+        kl_coeff = self.config.text_config.indexer_kl_loss_coeff
+        if kl_coeff and self.training:
+            if self.sequence_parallel is None or sft_kl_supervised is None or not return_dict:
+                raise ValueError("Indexer KL training requires the packed Engine SFT input and dict output.")
+        else:
+            sft_kl_supervised = None
 
         if use_cache or past_key_values is not None or output_attentions:
             raise NotImplementedError(
@@ -1526,6 +1548,7 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         # value. Checkpointed layers receive the slots as arguments, so
         # recomputes replay against identical tensors.
         slots = (None, None, None, None)
+        auxiliary_terms = []
 
         for idx, decoder_layer in enumerate(self.layers):
             if output_hidden_states:
@@ -1542,22 +1565,27 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
                     hidden_states, pre_mix, *slots, attention_mask, position_ids
                 )
             if self.gradient_checkpointing and self.training:
-                hidden_states, pre_mix, new_topk = self._gradient_checkpointing_func(
+                layer_outputs = self._gradient_checkpointing_func(
                     decoder_layer.__call__,
                     hidden_states,
                     pre_mix,
                     *slots,
                     attention_mask,
                     position_ids,
+                    sft_kl_supervised,
                 )
             else:
-                hidden_states, pre_mix, new_topk = decoder_layer(
+                layer_outputs = decoder_layer(
                     hidden_states,
                     pre_mix,
                     *slots,
                     attention_mask=attention_mask,
                     position_ids=position_ids,
+                    sft_kl_supervised=sft_kl_supervised,
                 )
+            hidden_states, pre_mix, new_topk = layer_outputs[:3]
+            if sft_kl_supervised is not None and layer_outputs[3] is not None:
+                auxiliary_terms.append(layer_outputs[3])
             if new_topk is not None:
                 slots = (slots[0], slots[1], new_topk, slots[3])
 
@@ -1588,10 +1616,19 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
                 output += (all_hidden_states,)
             return ((loss,) + output) if loss is not None else output
 
-        return CausalLMOutputWithPast(
+        outputs = CausalLMOutputWithPast(
             loss=loss,
             logits=logits,
             past_key_values=None,
             hidden_states=all_hidden_states,
             attentions=None,
         )
+        if auxiliary_terms:
+            auxiliary_sum = torch.stack(auxiliary_terms).sum() * kl_coeff
+            if self.sequence_parallel.size > 1:
+                # Match the differentiable SP sum used for the main token loss.
+                auxiliary_sum = torch.distributed.nn.all_reduce(
+                    auxiliary_sum, op=torch.distributed.ReduceOp.SUM, group=self.sequence_parallel.group,
+                )
+            outputs.sft_auxiliary_loss_sum = auxiliary_sum
+        return outputs

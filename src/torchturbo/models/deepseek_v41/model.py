@@ -23,6 +23,7 @@ from ..registry import register_model
 from ..weight_converter import BaseWeightConverter, StreamedHFParameter
 from .configuration_deepseek_v41 import DeepseekV41Config
 from .engram.host_embedding import FrozenHostEmbedding
+from .indexer_kl import validate_indexer_kl_startup
 from .modeling_deepseek_v41 import DeepseekV41ForCausalLM
 from .packing_utils import PackedAttentionMetadata
 from .parallel_plan import get_parallel_plan
@@ -116,6 +117,7 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
             fusion_plan = resolve_fused_ops(text, engine_config)
             logger.info_rank0("DeepSeek V4.1 NPU fusions: %s", list(fusion_plan.enabled))
         fused_ops = fusion_plan.enabled if fusion_plan is not None else ()
+        validate_indexer_kl_startup(text, fused_ops)
         if engine_config.parallel_plan is not None:
             if engine_config.parallel_plan.sp_size != 1 and "sparse_attention" not in fused_ops:
                 raise NotImplementedError("DeepSeek V4.1 Native training requires SP=1.")
@@ -181,10 +183,15 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         from ..modules.attention.ulysses import SequencePadding
 
         spec = super().get_sequence_parallel_input_slicing_spec()
+        sliced_inputs = (*spec.sliced_inputs, ("inputs_embeds", 1))
+        padded_inputs = (*spec.padded_inputs, ("attention_mask", SequencePadding.ZERO))
+        if self.config.text_config.indexer_kl_loss_coeff:
+            sliced_inputs = (*sliced_inputs, ("sft_kl_supervised", -1))
+            padded_inputs = (*padded_inputs, ("sft_kl_supervised", SequencePadding.ZERO))
         return replace(
             spec,
-            sliced_inputs=(*spec.sliced_inputs, ("inputs_embeds", 1)),
-            padded_inputs=(*spec.padded_inputs, ("attention_mask", SequencePadding.ZERO)),
+            sliced_inputs=sliced_inputs,
+            padded_inputs=padded_inputs,
         )
 
     def on_prepare_inputs(
@@ -230,5 +237,11 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         labels = prepared.get("labels")
         if labels is not None and labels.shape != input_ids.shape:
             raise ValueError("Packed labels must align with input_ids.")
+        if self.config.text_config.indexer_kl_loss_coeff:
+            if labels is None:
+                raise ValueError("Indexer KL requires packed SFT labels.")
+            from .indexer_kl import supervised_queries
+
+            prepared["sft_kl_supervised"] = supervised_queries(labels, segments)
         prepared["attention_mask"] = segments
         return prepared
