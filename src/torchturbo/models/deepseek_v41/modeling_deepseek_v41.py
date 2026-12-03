@@ -23,7 +23,7 @@ v4.1-specific mechanisms implemented here:
   inside the forward (deterministic buffers, no learned parameters). The
   model loop applies Engram before publishing shared KV and before the
   decoder checkpoint, so every attention branch reads the same stream.
-  The Engram embedding table is frozen.
+  The Engram embedding table is frozen by default.
 
 Deliberate differences vs deepseek_v4 modeling: delayed hyper-connections
 (coefficient sets apply one sublayer later; no learned hc_head parameters),
@@ -57,6 +57,7 @@ from .hyper_connections import (
 from . import packing_utils as pu
 from .activation_offload import engine_ac_offload
 from .configuration_deepseek_v41 import DeepseekV41Config
+from .host_offload_embedding import engine_trainable_host_engram
 
 from .tensor_cache import cache
 
@@ -1145,7 +1146,7 @@ class NgramHashState(nn.Module):
 
 
 class DeepseekV41Engram(nn.Module):
-    """Gated n-gram lookup with a frozen table and trainable projections."""
+    """Gated n-gram lookup with trainable projections and an opt-in trainable table."""
 
     def __init__(self, text_config, layer_idx: int, layer_hash_index: int):
         super().__init__()
@@ -1160,7 +1161,7 @@ class DeepseekV41Engram(nn.Module):
         n_hash_cols = (text_config.engram_max_ngram_size - 1) * text_config.engram_n_heads
         self.n_hash_cols = n_hash_cols
         self.embed = nn.Embedding(num_rows, text_config.engram_head_dim)
-        self.embed.weight.requires_grad_(False)
+        self.embed.weight.requires_grad_(text_config.train_engram)
         self.wkv = nn.Linear(
             n_hash_cols * text_config.engram_head_dim,
             text_config.hidden_size * (text_config.hc_mult + 1),
@@ -1619,6 +1620,8 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         # LLaMA-Factory reads this metadata even for training without generation.
         self.generation_config = GenerationConfig.from_model_config(config)
         text_config = config.text_config
+        if text_config.train_engram and not engine_trainable_host_engram.get():
+            raise NotImplementedError("Trainable Host Engram requires the TorchTurbo Engine.")
         if text_config.indexer_kl_loss_coeff and not self._supports_indexer_kl:
             raise NotImplementedError("Indexer KL training is unavailable in the Native model.")
         if text_config.ac_offload_input_to_cpu and not engine_ac_offload.get():
@@ -1673,7 +1676,7 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         for module in self.modules():
             if isinstance(module, DeepseekV41Indexer) and not self.config.text_config.indexer_kl_loss_coeff:
                 module.requires_grad_(False)
-            elif isinstance(module, DeepseekV41Engram):
+            elif isinstance(module, DeepseekV41Engram) and not self.config.text_config.train_engram:
                 module.embed.weight.requires_grad_(False)
             elif isinstance(module, DeepseekV41Gate):
                 module.bias.requires_grad_(False)

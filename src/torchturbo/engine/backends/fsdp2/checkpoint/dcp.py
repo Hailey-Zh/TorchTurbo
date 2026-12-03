@@ -14,7 +14,9 @@ model load hooks and extra state participate in restoration.
 
 from __future__ import annotations
 
+from pathlib import Path
 import time
+from typing import Protocol, runtime_checkable
 
 import torch
 import torch.distributed as dist
@@ -52,6 +54,17 @@ logger = get_logger(__name__)
 _MODEL_KEY = "model"
 _OPTIMIZER_KEY = "optimizer"
 _CPU_SHARD_SIZES_KEY = "cpu_shard_sizes"
+
+
+@runtime_checkable
+class _OptimizerWithExternalState(Protocol):
+    """An optimizer facade with separate backend-specific state."""
+
+    dense_optimizer: torch.optim.Optimizer
+
+    def save_external_state(self, directory: Path) -> None: ...
+    def load_external_state(self, directory: Path) -> None: ...
+    def refresh_param_groups(self) -> None: ...
 
 
 class DcpCheckpoint:
@@ -365,6 +378,8 @@ class DcpCheckpoint:
         """
         if isinstance(optimizer, OptimizersContainer):
             return tuple(optimizer)
+        if isinstance(optimizer, _OptimizerWithExternalState):
+            return optimizer.dense_optimizer
         return optimizer
 
     def save_optimizer(
@@ -381,6 +396,8 @@ class DcpCheckpoint:
             optim_state, self._ep_partitioned_fqns(model)
         )
         start = time.perf_counter()
+        if isinstance(optimizer, _OptimizerWithExternalState):
+            optimizer.save_external_state(Path(dcp_dir) / "external")
         dcp.save({_OPTIMIZER_KEY: stamped}, checkpoint_id=dcp_dir)
         logger.info_rank0(
             "[save] optimizer state saved to %s in %.2fs",
@@ -395,6 +412,8 @@ class DcpCheckpoint:
     ) -> None:
         """Restore optimizer state saved by :meth:`save_optimizer`."""
         metadata = collective_check(lambda: FileSystemReader(dcp_dir).read_metadata())
+        if isinstance(optimizer, _OptimizerWithExternalState):
+            optimizer.load_external_state(Path(dcp_dir) / "external")
         options = StateDictOptions(full_state_dict=False)
         optimizers = self._unwrap_optimizer(optimizer)
 
@@ -437,6 +456,8 @@ class DcpCheckpoint:
             self._strip_optim_state(stamped),
             options=StateDictOptions(full_state_dict=False, strict=False),
         )
+        if isinstance(optimizer, _OptimizerWithExternalState):
+            optimizer.refresh_param_groups()
         logger.info_rank0(
             "[load] optimizer state loaded from %s in %.2fs",
             dcp_dir, time.perf_counter() - start,

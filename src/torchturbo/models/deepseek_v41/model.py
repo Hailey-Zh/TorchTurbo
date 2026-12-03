@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import replace
@@ -22,7 +23,8 @@ from ..registry import register_model
 from ..weight_converter import BaseWeightConverter, StreamedHFParameter
 from .activation_offload import engine_ac_offload, offload_decoder_residual
 from .configuration_deepseek_v41 import DeepseekV41Config
-from .host_offload_embedding import FrozenHostEmbedding
+from .engram_optimizer import HostEngramAdamW, HostEngramOptimizer
+from .host_offload_embedding import FrozenHostEmbedding, TrainableHostEmbedding, engine_trainable_host_engram
 from .modeling_deepseek_v41 import DeepseekV41ForCausalLM
 from .packed_metadata import PackedAttentionMetadata
 from .parallel_plan import get_parallel_plan
@@ -80,13 +82,19 @@ class DeepseekV41WeightConverter(BaseWeightConverter):
 )
 class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
     _supports_indexer_kl = True
+    _host_engram_optimizer: HostEngramOptimizer | None = None
 
     @classmethod
     @contextmanager
     def init_context(cls, config: DeepseekV41Config, engine_config: EngineConfig) -> Iterator[None]:
         text = config.text_config
         if text.train_engram:
-            raise ValueError("Trainable Engram is unavailable for DeepSeek V4.1 frozen-table training.")
+            if not text.engram_host_offload:
+                raise ValueError("train_engram requires engram_host_offload.")
+            if engine_config.optimizer.name is not None:
+                raise ValueError("Trainable Host Engram requires an AdamW optimizer.")
+            if engine_config.mixed_precision is not MixedPrecisionPolicy.BF16:
+                raise ValueError("Trainable Host Engram requires BF16 Engine mixed precision.")
         if text.engram_host_offload:
             if not text.engram_layer_ids:
                 raise ValueError("engram_host_offload requires configured Engram layers.")
@@ -163,11 +171,13 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
             config._attn_implementation = "eager"
             state = cls._force_config_dtype_float32(config.text_config)
             plan_token = _host_engram_plan.set(text.engram_host_offload)
+            train_token = engine_trainable_host_engram.set(text.train_engram)
             offload_token = engine_ac_offload.set(text.ac_offload_input_to_cpu)
             try:
                 yield
             finally:
                 engine_ac_offload.reset(offload_token)
+                engine_trainable_host_engram.reset(train_token)
                 _host_engram_plan.reset(plan_token)
                 cls._restore_config_dtype(config.text_config, state)
 
@@ -178,6 +188,7 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
     def on_parallelized(self, parallel_context: dict[str, Any]) -> None:
         from torch.distributed.fsdp import FSDPModule, register_fsdp_forward_method
 
+        self._host_engram_optimizer = None
         if self.config.text_config.ac_offload_input_to_cpu:
             if any("_tt_original_forward" not in vars(layer) for layer in self.layers):
                 raise ValueError("DeepSeek V4.1 AC input offload requires checkpointing every decoder layer.")
@@ -200,8 +211,43 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
     def on_materialized(self) -> None:
         for module in self.modules():
             if isinstance(module, FrozenHostEmbedding) and not module.hf_rows_loaded:
-                raise RuntimeError("Frozen Host Engram requires its BF16 source checkpoint rows.")
+                raise RuntimeError("Host Engram requires its BF16 source checkpoint rows.")
         self._freeze_fixed_parameters()
+
+    def _trainable_host_tables(self) -> dict[str, TrainableHostEmbedding]:
+        if not self.config.text_config.train_engram:
+            return {}
+        return {
+            f"{name}.weight": module for name, module in self.named_modules()
+            if isinstance(module, TrainableHostEmbedding) and module.weight.requires_grad
+        }
+
+    def get_externally_optimized_parameters(self) -> tuple[nn.Parameter, ...]:
+        return tuple(table.weight for table in self._trainable_host_tables().values())
+
+    def get_external_gradient_controller(self) -> HostEngramOptimizer | None:
+        tables = self._trainable_host_tables()
+        if not tables:
+            return None
+        if self._host_engram_optimizer is None:
+            # The FSDP plan puts routed experts on the replica mesh for the
+            # same EP coordinate that owns each Host Engram slice.
+            edp = self.layers[0].ffn.experts.weight1.device_mesh.get_group("edp")
+            self._host_engram_optimizer = HostEngramOptimizer(tables, edp, get_device_runtime().device)
+        return self._host_engram_optimizer
+
+    def wrap_external_optimizer(
+        self, optimizer: torch.optim.Optimizer, validate_gradients: Callable[[], torch.Tensor],
+    ) -> torch.optim.Optimizer:
+        controller = self.get_external_gradient_controller()
+        if controller is None:
+            raise RuntimeError("Trainable Host Engram tables are required to wrap the optimizer.")
+        return HostEngramAdamW(optimizer, controller, validate_gradients)
+
+    def zero_grad(self, set_to_none: bool = True) -> None:
+        super().zero_grad(set_to_none=set_to_none)
+        if self._host_engram_optimizer is not None:
+            self._host_engram_optimizer.zero_grad()
 
     def get_weight_converter(
         self, parallel_context: dict[str, Any], model_path: str,
