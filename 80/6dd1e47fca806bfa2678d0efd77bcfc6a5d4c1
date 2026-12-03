@@ -1,0 +1,18 @@
+src/torchturbo/models/deepseek_v41/moe.py
+  h_f931e2798381e6 1-97
+src/torchturbo/models/deepseek_v41/parallel_plan.py
+  h_f931e2798381e6 3-6,23-26
+tests/models/deepseek_v41/test_engine.py
+  h_f931e2798381e6 1-310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "806dd1e47fca806bfa2678d0efd77bcfc6a5d4c1",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
