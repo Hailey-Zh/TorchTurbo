@@ -23,7 +23,7 @@ v4.1-specific mechanisms implemented here:
   inside the forward (deterministic buffers, no learned parameters). The
   model loop applies Engram before publishing shared KV and before the
   decoder checkpoint, so every attention branch reads the same stream.
-  The Engram embedding table is frozen.
+  The Engram embedding table is frozen by default.
 
 Deliberate differences vs deepseek_v4 modeling: delayed hyper-connections
 (coefficient sets apply one sublayer later; no learned hc_head parameters),
@@ -52,6 +52,7 @@ from transformers.modeling_utils import PreTrainedModel
 from . import packing_utils as pu
 from .configuration_deepseek_v41 import DeepseekV41Config
 from .engram.modeling import DeepseekV41Engram, NgramHashState
+from .engram.host_embedding import engine_trainable_host_engram
 
 from ...utils.functools import cache
 
@@ -1372,6 +1373,8 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         # LLaMA-Factory reads this metadata even for training without generation.
         self.generation_config = GenerationConfig.from_model_config(config)
         text_config = config.text_config
+        if text_config.train_engram and not engine_trainable_host_engram.get():
+            raise NotImplementedError("Trainable Host Engram requires the TorchTurbo Engine.")
         if text_config.num_nextn_predict_layers > 0:
             raise NotImplementedError(
                 "DeepSeek V4.1 Native training does not support MTP layers."
@@ -1422,7 +1425,7 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         for module in self.modules():
             if isinstance(module, DeepseekV41Indexer) and not self.config.text_config.indexer_kl_loss_coeff:
                 module.requires_grad_(False)
-            elif isinstance(module, DeepseekV41Engram):
+            elif isinstance(module, DeepseekV41Engram) and not self.config.text_config.train_engram:
                 module.embed.weight.requires_grad_(False)
             elif isinstance(module, DeepseekV41Gate):
                 module.bias.requires_grad_(False)
