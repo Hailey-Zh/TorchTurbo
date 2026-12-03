@@ -78,6 +78,8 @@ class DeepseekV41WeightConverter(BaseWeightConverter):
     "deepseek_v41", config_cls=DeepseekV41Config, auto_class=AutoModelForCausalLM
 )
 class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
+    _supports_indexer_kl = True
+
     @classmethod
     @contextmanager
     def init_context(cls, config: DeepseekV41Config, engine_config: EngineConfig) -> Iterator[None]:
@@ -91,6 +93,11 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
             if offload.enabled and offload.mode is CPUOffloadMode.FULL:
                 raise ValueError("Frozen Host Engram is incompatible with full FSDP CPU offload.")
         fused_ops = config.text_config.npu_fused_ops
+        text.validate_indexer_kl_coefficient()
+        if text.indexer_kl_loss_coeff:
+            from .indexer_kl import check_indexer_kl_config
+
+            check_indexer_kl_config(text)
         if fused_ops:
             if engine_config.ops.policy is OpPolicy.NATIVE:
                 raise ValueError("DeepSeek V4.1 npu_fused_ops cannot be used with policy=native.")
@@ -133,6 +140,10 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
             from .lightning_indexer import check_indexer_kernels
 
             check_indexer_kernels(config.text_config)
+            if text.indexer_kl_loss_coeff:
+                from .indexer_kl import load_indexer_kl_kernels
+
+                load_indexer_kl_kernels()
         if "csa2_compressor" in fused_ops:
             if "sparse_attention" not in fused_ops:
                 raise ValueError("Fused CSA2 compressor requires the packed sparse_attention route.")
@@ -208,10 +219,15 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         from ..modules.attention.ulysses import SequencePadding
 
         spec = super().get_sequence_parallel_input_slicing_spec()
+        sliced_inputs = (*spec.sliced_inputs, ("inputs_embeds", 1))
+        padded_inputs = (*spec.padded_inputs, ("attention_mask", SequencePadding.ZERO))
+        if self.config.text_config.indexer_kl_loss_coeff:
+            sliced_inputs = (*sliced_inputs, ("sft_kl_supervised", -1))
+            padded_inputs = (*padded_inputs, ("sft_kl_supervised", SequencePadding.ZERO))
         return replace(
             spec,
-            sliced_inputs=(*spec.sliced_inputs, ("inputs_embeds", 1)),
-            padded_inputs=(*spec.padded_inputs, ("attention_mask", SequencePadding.ZERO)),
+            sliced_inputs=sliced_inputs,
+            padded_inputs=padded_inputs,
         )
 
     def on_prepare_inputs(
@@ -257,5 +273,11 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         labels = prepared.get("labels")
         if labels is not None and labels.shape != input_ids.shape:
             raise ValueError("Packed labels must align with input_ids.")
+        if self.config.text_config.indexer_kl_loss_coeff:
+            if labels is None:
+                raise ValueError("Indexer KL requires packed SFT labels.")
+            from .indexer_kl import supervised_queries
+
+            prepared["sft_kl_supervised"] = supervised_queries(labels, segments)
         prepared["attention_mask"] = segments
         return prepared

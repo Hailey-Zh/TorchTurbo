@@ -6,6 +6,7 @@ released checkpoint's ``config.json`` keys exactly; ``rope_scaling`` is
 flattened into the plain attributes used by the modeling code.
 """
 
+import math
 from typing import Any
 
 from transformers import AutoConfig, PretrainedConfig
@@ -159,6 +160,8 @@ class DeepseekV41TextConfig(PretrainedConfig):
         self.candidate_block_size = candidate_block_size
         # Preserve the checkpoint setting so Native can reject KL training.
         self.indexer_kl_loss_coeff = indexer_kl_loss_coeff
+        self.validate_indexer_kl_coefficient()
+        self.indexer_kl_loss_coeff = float(indexer_kl_loss_coeff)
         if not isinstance(engram_host_offload, bool) or not isinstance(train_engram, bool):
             raise ValueError("engram_host_offload and train_engram must be booleans.")
         if train_engram:
@@ -182,6 +185,15 @@ class DeepseekV41TextConfig(PretrainedConfig):
         self.num_nextn_predict_layers = num_nextn_predict_layers
 
         super().__init__(tie_word_embeddings=tie_word_embeddings, **kwargs)
+
+
+    def validate_indexer_kl_coefficient(self) -> None:
+        coeff = self.indexer_kl_loss_coeff
+        if (
+            isinstance(coeff, bool) or not isinstance(coeff, (int, float))
+            or not math.isfinite(coeff) or coeff < 0
+        ):
+            raise ValueError("indexer_kl_loss_coeff must be finite and non-negative.")
 
 
 class DeepseekV41VisionConfig(PretrainedConfig):
