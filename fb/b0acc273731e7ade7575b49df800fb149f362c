@@ -1,31 +1,69 @@
 src/torchturbo/engine/backends/fsdp2/checkpoint/weight_loader.py
   s_a95c96884326fd::t_cb7fd9719279c8 111,182,606,756-761
+  s_a95c96884326fd::t_408cd0b8babef1 111,182,606,756-761
+  s_a95c96884326fd::t_b348d85d785518 111,182,606,756-761
 src/torchturbo/engine/backends/fsdp2/checkpoint/weight_saver.py
   s_a95c96884326fd::t_b48a63483387e2 126,212-213,392-393,523-530,558-562
+  s_a95c96884326fd::t_2b9ec43849a22e 126,212-213,392-393,523-530,558-562
+  s_a95c96884326fd::t_b348d85d785518 126,212-213,392-393,523-530,558-561
+  s_a95c96884326fd::t_da9c4a13ec14c9 562
 src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
   s_a95c96884326fd::t_db6c4db75d06e1 88-89,162-167
+  s_a95c96884326fd::t_fd1158a7875044 88-89,162-167
+  s_a95c96884326fd::t_6881e7c7ff8512 88-89,162-167
 src/torchturbo/models/deepseek_v41/host_offload_embedding.py
   s_a95c96884326fd::t_9a5f12878fc80f 1-236
+  s_a95c96884326fd::t_9697cddb2c4266 1-236
+  s_a95c96884326fd::t_c264b828bd38a4 30-31,39-40
+  s_a95c96884326fd::t_cd7cea19339214 3-6,8,15-16,18,20,23,89-91,93-98,116-122,124-157
+  s_a95c96884326fd::t_11fe7bbdd49df0 11,13-14,19,22,24-29,32-34,38,41-63,65-88,158-162
+  s_a95c96884326fd::t_92736a7f979d2b 21,92,99-114,123
+  s_a95c96884326fd::t_fe3b62e6fc7dc8 35-37
+  s_a95c96884326fd::t_40a06da0a84caa 197-204,207-208,210
+  s_a95c96884326fd::t_6881e7c7ff8512 7,17,64,115,163-177
+  s_a95c96884326fd::t_aa7ca8d9aa155f 1-2,9-10,12,178-196,205-206,209,211-236
 src/torchturbo/models/deepseek_v41/model.py
   s_a95c96884326fd::t_c8a3672b7673ad 6,15,22,24,33-35,44-59,84-92,150,154,159,178-180
+  s_a95c96884326fd::t_94629348d2987d 6,15,22,24,33-35,44-59,84-92,150,154,159,178-180
+  s_a95c96884326fd::t_6881e7c7ff8512 6,15,22,24,33-35,44-59,84-92,150,154,159,178-180
 src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
   s_a95c96884326fd::t_0e63b8dab1616f 1081-1082,1086
+  s_a95c96884326fd::t_8e3221cb1aedd2 1081-1082,1086
+  s_a95c96884326fd::t_92736a7f979d2b 1081
+  s_a95c96884326fd::t_d3dd80fdac829d 1082,1086
 src/torchturbo/models/deepseek_v41/parallel_plan.py
   s_a95c96884326fd::t_dac4af28357e7f 6,10,16-18,36
+  s_a95c96884326fd::t_71c9a3040c516d 6,10,16-18,36
+  s_a95c96884326fd::t_6881e7c7ff8512 6,10,16-18,36
 src/torchturbo/models/weight_converter.py
   s_a95c96884326fd::t_0ce2e511091c7f 3-4,56-65,67-70
+  s_a95c96884326fd::t_8adb30e0e9f69b 3-4,56-65,67-70
+  s_a95c96884326fd::t_b348d85d785518 3-4,56-65,67-70
 tests/engine/backends/fsdp2/test_checkpoint_distributed.py
   s_a95c96884326fd::t_d3a2e3158ba528 250
+  s_a95c96884326fd::t_35c56e46012c05 250
 tests/engine/backends/fsdp2/test_weight_loader.py
   s_a95c96884326fd::t_97cf7517710597 40,208
+  s_a95c96884326fd::t_35c56e46012c05 40,208
 tests/engine/backends/fsdp2/test_weight_saver.py
   s_a95c96884326fd::t_0ab83da8720cc9 123
+  s_a95c96884326fd::t_35c56e46012c05 123
 tests/models/deepseek_v41/test_frozen_host_dcp.py
   s_a95c96884326fd::t_c324ba27ea08b6 1-70
+  s_a95c96884326fd::t_1e66f9ff0a37c1 1-70
+  s_a95c96884326fd::t_a49559a5c5e2f3 14,54-59
+  s_a95c96884326fd::t_fe3b62e6fc7dc8 1-6,8-13,15-31,33-35,38-47,51-53,60-66,69-70
+  s_a95c96884326fd::t_623e15d10460bb 7,32,36-37,48-50,67-68
 tests/models/deepseek_v41/test_frozen_host_lookup.py
   s_a95c96884326fd::t_8503093a5d392d 1-48
+  s_a95c96884326fd::t_f5d867786ce059 1-48
+  s_a95c96884326fd::t_40a06da0a84caa 1-48
 tests/models/deepseek_v41/test_host_engram_engine.py
   s_a95c96884326fd::t_7e57c2ca4bace9 1-211
+  s_a95c96884326fd::t_57db73e0665def 1-211
+  s_a95c96884326fd::t_a49559a5c5e2f3 24,68-71,74,77-78
+  s_a95c96884326fd::t_e49a22955ec9ae 72-73,75-76
+  s_a95c96884326fd::t_98dd6afc68f4d4 1-23,25-67,79-211
 ---
 {
   "schema_version": "authorship/3.0.0",
