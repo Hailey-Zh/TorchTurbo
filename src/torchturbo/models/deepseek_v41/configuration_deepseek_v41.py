@@ -85,6 +85,8 @@ class DeepseekV41TextConfig(PretrainedConfig):
         engram_head_dim=256,
         engram_pad_token_id=2,
         engram_compressed_vocab_size=99092,
+        engram_host_offload: bool = False,
+        train_engram: bool = False,
         num_nextn_predict_layers=0,
         npu_fused_ops: list[str] | None = None,
         **kwargs,
@@ -157,6 +159,12 @@ class DeepseekV41TextConfig(PretrainedConfig):
         self.candidate_block_size = candidate_block_size
         # Preserve the checkpoint setting so Native can reject KL training.
         self.indexer_kl_loss_coeff = indexer_kl_loss_coeff
+        if not isinstance(engram_host_offload, bool) or not isinstance(train_engram, bool):
+            raise ValueError("engram_host_offload and train_engram must be booleans.")
+        if train_engram:
+            raise ValueError("DeepSeek V4.1 Engram tables are frozen in this training path.")
+        self.engram_host_offload = engram_host_offload
+        self.train_engram = train_engram
 
         self.hc_mult = hc_mult
         self.hc_sinkhorn_iters = hc_sinkhorn_iters

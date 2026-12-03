@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Iterator
 
@@ -11,20 +12,25 @@ from torch import nn
 from transformers import AutoModelForCausalLM
 
 from ...engine.config import EngineConfig, MixedPrecisionPolicy
+from ...engine.backends.fsdp2.config import CPUOffloadMode
 from ...engine.metrics.flops import BaseModelFlops
 from ...ops import OpPolicy
 from ...parallel import FSDPParallelPlan
 from ...runtime import TurboDevice, get_device_runtime
 from ..base import TurboModel
 from ..registry import register_model
-from ..weight_converter import BaseWeightConverter
+from ..weight_converter import BaseWeightConverter, StreamedHFParameter
 from .configuration_deepseek_v41 import DeepseekV41Config
+from .host_offload_embedding import FrozenHostEmbedding
 from .modeling_deepseek_v41 import DeepseekV41ForCausalLM
 from .packed_metadata import PackedAttentionMetadata
 from .parallel_plan import get_parallel_plan
 
 if TYPE_CHECKING:
     from ..modules.attention.ulysses import SequenceParallelInputSlicingSpec
+
+
+_host_engram_plan = ContextVar("deepseek_v41_host_engram_plan", default=False)
 
 
 class DeepseekV41WeightConverter(BaseWeightConverter):
@@ -35,6 +41,22 @@ class DeepseekV41WeightConverter(BaseWeightConverter):
     ) -> None:
         super().__init__(model, parallel_context, model_path)
         self.config = model.config.text_config
+        self._streamed_engram = {}
+        if self.config.engram_host_offload:
+            model.engram_hash.build(get_device_runtime().device, model_path)
+            for name, module in model.named_modules():
+                if isinstance(module, FrozenHostEmbedding):
+                    module.hash_fingerprint = model.engram_hash.hash_fingerprint
+                    fqn = f"{name}.weight"
+                    self._streamed_engram[fqn] = StreamedHFParameter(
+                        self.to_hf_name(fqn), module.num_embeddings * module.weight.size(1) * module.weight.element_size(),
+                        module.load_hf_rows, module.save_hf_rows,
+                    )
+            if len(self._streamed_engram) != len(self.config.engram_layer_ids):
+                raise RuntimeError("The FSDP plan must replace every configured host Engram table.")
+
+    def get_streamed_hf_parameters(self) -> dict[str, StreamedHFParameter]:
+        return self._streamed_engram
 
     def get_expert_gate_name(self) -> str:
         return "w1"
@@ -59,6 +81,15 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
     @classmethod
     @contextmanager
     def init_context(cls, config: DeepseekV41Config, engine_config: EngineConfig) -> Iterator[None]:
+        text = config.text_config
+        if text.train_engram:
+            raise ValueError("Trainable Engram is unavailable for DeepSeek V4.1 frozen-table training.")
+        if text.engram_host_offload:
+            if not text.engram_layer_ids:
+                raise ValueError("engram_host_offload requires configured Engram layers.")
+            offload = engine_config.backend_config.cpu_offload
+            if offload.enabled and offload.mode is CPUOffloadMode.FULL:
+                raise ValueError("Frozen Host Engram is incompatible with full FSDP CPU offload.")
         fused_ops = config.text_config.npu_fused_ops
         if fused_ops:
             if engine_config.ops.policy is OpPolicy.NATIVE:
@@ -116,14 +147,16 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         with super().init_context(config, engine_config):
             config._attn_implementation = "eager"
             state = cls._force_config_dtype_float32(config.text_config)
+            plan_token = _host_engram_plan.set(text.engram_host_offload)
             try:
                 yield
             finally:
+                _host_engram_plan.reset(plan_token)
                 cls._restore_config_dtype(config.text_config, state)
 
     @classmethod
     def get_default_parallel_plan(cls, **kwargs: Any) -> FSDPParallelPlan:
-        return get_parallel_plan()
+        return get_parallel_plan(engram_host_offload=_host_engram_plan.get())
 
     def on_parallelized(self, parallel_context: dict[str, Any]) -> None:
         from torch.distributed.fsdp import FSDPModule, register_fsdp_forward_method
@@ -142,6 +175,9 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
                 install_sequence_parallel(self, parallel_context["sp"])
 
     def on_materialized(self) -> None:
+        for module in self.modules():
+            if isinstance(module, FrozenHostEmbedding) and not module.hf_rows_loaded:
+                raise RuntimeError("Frozen Host Engram requires its BF16 source checkpoint rows.")
         self._freeze_fixed_parameters()
 
     def get_weight_converter(
