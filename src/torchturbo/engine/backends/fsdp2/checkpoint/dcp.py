@@ -435,10 +435,18 @@ class DcpCheckpoint:
         current_names = {
             names.get(fqn, fqn): fqn for group in optim_state["param_groups"] for fqn in group["params"]
         }
+        restored = self._map_optim_state(stamped, current_names)
+        # DCP deduplicates param-group membership across EP ranks. The saved
+        # list may have a different EP suffix from this rank's tensor state.
+        group_names = {self._strip_fqn(key): fqn for key, fqn in current_names.items()}
+        for group in restored["param_groups"]:
+            group["params"] = [
+                group_names.get(self._strip_fqn(fqn), fqn) for fqn in group["params"]
+            ]
         set_optimizer_state_dict(
             model,
             optimizers,
-            self._map_optim_state(stamped, current_names),
+            restored,
             options=StateDictOptions(full_state_dict=False, strict=False),
         )
         logger.info_rank0(
