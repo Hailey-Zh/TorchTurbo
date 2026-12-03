@@ -52,7 +52,11 @@ class DeepseekV41GroupedMLP(GroupedMLP):
 class DeepseekV41MoELayer(MoELayer):
     """Preserve FP32 routed-plus-shared accumulation through the standard EP exchange."""
 
-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
+    def forward(self, hidden_states: torch.Tensor, valid_tokens: int | None = None) -> torch.Tensor:
+        tail = 0
+        if valid_tokens is not None:
+            tail = hidden_states.size(1) - valid_tokens
+            hidden_states = hidden_states[:, :valid_tokens]
         probs, routing_map, indices = self.router(hidden_states)
         dispatcher = self.token_dispatcher
         tokens, probs = dispatcher.dispatch_preprocess(
@@ -64,7 +68,8 @@ class DeepseekV41MoELayer(MoELayer):
         tokens = dispatcher.combine_preprocess(tokens)
         tokens = dispatcher.token_combine(tokens)
         routed = dispatcher.combine_postprocess(tokens.float())
-        return (routed + self.shared_experts(hidden_states)).to(hidden_states.dtype)
+        output = (routed + self.shared_experts(hidden_states)).to(hidden_states.dtype)
+        return F.pad(output, (0, 0, 0, tail)) if tail else output
 
 
 def replace_moe(
