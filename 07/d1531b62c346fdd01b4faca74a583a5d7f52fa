@@ -1,9 +1,18 @@
 src/torchturbo/models/deepseek_v41/model.py
   s_a95c96884326fd::t_b1ad0a129f8b6c 6-7,21,24-26,108-123,147-149,153-154
+  s_a95c96884326fd::t_b9fdd9d27b9334 6-7,21,24-26,108-123,147-149,153-154
+  s_a95c96884326fd::t_75e53cb4eca18d 7,24-25
+  s_a95c96884326fd::t_ecec2927e2a424 6,21,108,115-123,147-149,153-154
+  s_a95c96884326fd::t_c6ecfdfa2e2d26 26
 src/torchturbo/models/deepseek_v41/packed_metadata.py
   s_a95c96884326fd::t_451ce978d1e12d 1-90
+  s_a95c96884326fd::t_b9fdd9d27b9334 1-90
+  s_a95c96884326fd::t_ecec2927e2a424 1-8,10-31,33-38,51-70
 tests/models/deepseek_v41/test_packed_metadata.py
   s_a95c96884326fd::t_d929a90fbd8c89 1-156
+  s_a95c96884326fd::t_b9fdd9d27b9334 1-156
+  s_a95c96884326fd::t_648b036ff8cac6 145-151
+  s_a95c96884326fd::t_75e53cb4eca18d 1-5,7-11,13-47,92-116,118-119,122,143-144,152-156
 ---
 {
   "schema_version": "authorship/3.0.0",
