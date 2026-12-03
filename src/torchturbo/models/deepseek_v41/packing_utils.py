@@ -4,6 +4,9 @@ from dataclasses import dataclass
 
 import torch
 import torch.nn.functional as F
+from torch.distributed import ProcessGroup
+
+from ..modules.attention.ulysses import all_gather_sp_with_grad_reduce
 
 from ...utils.flash_attn_utils import cu_seqlens_to_segment_ids
 
@@ -271,6 +274,20 @@ class PackedAttentionMetadata:
         invisible = packed_compress_mask(shard.segment_ids, ids, positions, ratio, shard.position_ids)
         if torch.any((indices >= 0) & (invisible | (shard.segment_ids.unsqueeze(-1) == 0))):
             raise ValueError("Compressed selection is padded, cross-sample or noncausal.")
+
+
+@dataclass(frozen=True)
+class SequenceParallelContext:
+    group: ProcessGroup | None
+    size: int
+    rank: int
+
+    def gather(self, rows: torch.Tensor) -> torch.Tensor:
+        return all_gather_sp_with_grad_reduce(rows, dim=1, sp_group=self.group, sp_size=self.size)
+
+    def span(self, local_width: int) -> slice:
+        start = self.rank * local_width
+        return slice(start, start + local_width)
 
 
 def metadata_from_segments(segments: torch.Tensor) -> PackedAttentionMetadata:

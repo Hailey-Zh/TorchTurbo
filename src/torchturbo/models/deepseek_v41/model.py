@@ -27,9 +27,10 @@ from .parallel_plan import get_parallel_plan
 
 if TYPE_CHECKING:
     from ..modules.attention.ulysses import SequenceParallelInputSlicingSpec
+    from .npu import NpuFusionPlan
 
 
-_npu_fusion_plan: ContextVar[tuple[str, ...]] = ContextVar("deepseek_v41_npu_fusion_plan", default=())
+_npu_fusion_plan: ContextVar[NpuFusionPlan | None] = ContextVar("deepseek_v41_npu_fusion_plan", default=None)
 logger = get_logger(__name__)
 
 
@@ -66,23 +67,24 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
     @contextmanager
     def init_context(cls, config: DeepseekV41Config, engine_config: EngineConfig) -> Iterator[None]:
         text = config.text_config
-        fused_ops = ()
+        fusion_plan = None
         if engine_config.ops.policy is OpPolicy.AUTO and get_device_runtime().turbo_device is TurboDevice.NPU:
             from .npu import resolve_fused_ops
 
-            fused_ops = resolve_fused_ops(text, engine_config)
-            logger.info_rank0("DeepSeek V4.1 NPU fusions: %s", list(fused_ops))
+            fusion_plan = resolve_fused_ops(text, engine_config)
+            logger.info_rank0("DeepSeek V4.1 NPU fusions: %s", list(fusion_plan.enabled))
+        fused_ops = fusion_plan.enabled if fusion_plan is not None else ()
         if engine_config.mtp.enabled:
             raise NotImplementedError("DeepSeek V4.1 Native training supports the text backbone only.")
         if engine_config.parallel_plan is not None:
-            if engine_config.parallel_plan.sp_size != 1:
+            if engine_config.parallel_plan.sp_size != 1 and "sparse_attention" not in fused_ops:
                 raise NotImplementedError("DeepSeek V4.1 Native training requires SP=1.")
         if engine_config.activation_checkpointing.enabled and engine_config.activation_checkpointing.use_reentrant:
             raise NotImplementedError("DeepSeek V4.1 requires non-reentrant activation checkpointing.")
         with super().init_context(config, engine_config):
             config._attn_implementation = "eager"
             state = cls._force_config_dtype_float32(config.text_config)
-            fusion_token = _npu_fusion_plan.set(fused_ops)
+            fusion_token = _npu_fusion_plan.set(fusion_plan)
             try:
                 yield
             finally:
@@ -100,11 +102,13 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         for layer in self.layers:
             if layer.is_kv_source and isinstance(layer, FSDPModule):
                 register_fsdp_forward_method(layer, "publish_shared")
-        fused_ops = _npu_fusion_plan.get()
-        if fused_ops:
-            from .npu import install_fused_ops
+        fusion_plan = _npu_fusion_plan.get()
+        if fusion_plan is not None and fusion_plan.enabled:
+            from .npu import install_fused_ops, install_sequence_parallel
 
-            install_fused_ops(self, fused_ops)
+            install_fused_ops(self, fusion_plan.enabled)
+            if "sparse_attention" in fusion_plan.enabled:
+                install_sequence_parallel(self, parallel_context["sp"], fusion_plan)
 
     def on_materialized(self) -> None:
         self._freeze_fixed_parameters()
