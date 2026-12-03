@@ -1,0 +1,28 @@
+src/torchturbo/engine/backends/fsdp2/backend.py
+  h_f931e2798381e6 1839-1855
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  h_f931e2798381e6 9,163-164,190-198
+src/torchturbo/models/deepseek_v41/indexer_kl.py
+  h_f931e2798381e6 1-220
+src/torchturbo/models/deepseek_v41/model.py
+  h_f931e2798381e6 81-82,96-100,143-146,222-226,229-230,276-281
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  h_f931e2798381e6 32,885,923,930,933,935-941,954-955,1182,1209,1222,1230,1232,1249-1250,1374,1382,1432,1488,1501-1506,1560,1577,1584,1587,1593,1595-1597,1628,1635-1643
+tests/models/deepseek_v41/test_indexer_kl_engine.py
+  h_f931e2798381e6 1-211
+tests/models/deepseek_v41/test_indexer_kl_reference.py
+  h_f931e2798381e6 1-123
+tests/ops/npu/test_deepseek_v41_indexer_kl.py
+  h_f931e2798381e6 1-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "c0f83a8894cb5da46b7dc7576fe98c7dff7c6295",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
