@@ -1,0 +1,23 @@
+src/torchturbo/models/deepseek_v41/moe.py
+  s_a95c96884326fd::t_055dc87c5598f9 1-97
+src/torchturbo/models/deepseek_v41/parallel_plan.py
+  s_a95c96884326fd::t_13b071dc085b47 3-6,23-26
+tests/models/deepseek_v41/test_engine.py
+  s_a95c96884326fd::t_f7a384b768db05 1-310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "f09171561c887662b11f8922c874697ce690664c",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
