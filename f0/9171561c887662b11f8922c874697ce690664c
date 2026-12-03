@@ -1,9 +1,34 @@
 src/torchturbo/models/deepseek_v41/moe.py
   s_a95c96884326fd::t_055dc87c5598f9 1-97
+  s_a95c96884326fd::t_21fd1195596464 1-97
+  s_a95c96884326fd::t_592acea166fa75 1-97
+  s_a95c96884326fd::t_62c84591a77bdb 94-95
+  s_a95c96884326fd::t_5249125ec71be7 1-93,96-97
 src/torchturbo/models/deepseek_v41/parallel_plan.py
   s_a95c96884326fd::t_13b071dc085b47 3-6,23-26
+  s_a95c96884326fd::t_21fd1195596464 3-6,23-25
+  s_a95c96884326fd::t_50bb1f9341ca60 26
+  s_a95c96884326fd::t_592acea166fa75 3-6,23-25
+  s_a95c96884326fd::t_257d354e92120e 26
+  s_a95c96884326fd::t_5249125ec71be7 5-6,23-25
+  s_a95c96884326fd::t_aa33ac93f28dec 3-4,26
+  s_a95c96884326fd::t_1ea0bdc4f4a401 27-29
 tests/models/deepseek_v41/test_engine.py
   s_a95c96884326fd::t_f7a384b768db05 1-310
+  s_a95c96884326fd::t_21fd1195596464 1-310
+  s_a95c96884326fd::t_592acea166fa75 1-310
+  s_a95c96884326fd::t_57f6fa1187a085 1-8,10-84,86-103,106-113,115-121,132-135,137-168,176-225
+  s_a95c96884326fd::t_a4072f2d40c063 9
+  s_a95c96884326fd::t_bbf6f9b01fa0a3 136,240-276
+  s_a95c96884326fd::t_71e638c0698e8e 85,104-105,114,122-131,169-175,226-239,277-310
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_1ea0bdc4f4a401 9-10,210-218,248,252,256,260
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  s_a95c96884326fd::t_1ea0bdc4f4a401 26,342-343,368-369,651-658,761,1368-1369,1371-1376,1575-1576,1630-1632,1639,1642,1645,1648-1649,1671-1672
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_1ea0bdc4f4a401 14,72
+tests/models/deepseek_v41/test_native.py
+  s_a95c96884326fd::t_a57153448525f1 136-138,179-187
 ---
 {
   "schema_version": "authorship/3.0.0",
