@@ -146,10 +146,19 @@ class ActivationCheckpointingConfig:
     Example::
 
         ActivationCheckpointingConfig(enabled=True)
+
+    Set offload_input_to_cpu to save the first eligible positional tensor
+    of each FSDP2 checkpoint on the CPU between forward and recomputation.
     """
 
     enabled: bool = True
     use_reentrant: bool = False
+    offload_input_to_cpu: bool = False
+
+    def __post_init__(self) -> None:
+        self.offload_input_to_cpu = string_to_bool(self.offload_input_to_cpu)
+        if self.offload_input_to_cpu and (not self.enabled or self.use_reentrant):
+            raise ValueError("AC input offload requires enabled non-reentrant checkpointing.")
 
 
 # ---------------------------------------------------------------------------
