@@ -1,0 +1,36 @@
+src/torchturbo/engine/backends/fsdp2/activation_checkpointing.py
+  s_a95c96884326fd::t_0eb2371b0257ec 7-8,10,12-13,28-71
+  s_a95c96884326fd::t_cc58af994b9781 72-73
+scripts/runs/config_example.yaml
+  s_a95c96884326fd::t_0eb2371b0257ec 76-77
+tests/engine/test_engine_config_loading.py
+  s_a95c96884326fd::t_8d4a90723a9a06 545-566
+tests/models/deepseek_v41/test_native.py
+  s_a95c96884326fd::t_ac22e2d134ecd3 41-46
+  s_a95c96884326fd::t_3bafd19e3d139a 47-48
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_ac22e2d134ecd3 10,108-114
+src/torchturbo/engine/args.py
+  s_a95c96884326fd::t_0eb2371b0257ec 176,362-369
+  s_a95c96884326fd::t_6501e1c88048b0 370
+src/torchturbo/engine/config.py
+  s_a95c96884326fd::t_0eb2371b0257ec 149-151,156-161
+src/torchturbo/engine/backends/fsdp2/backend.py
+  s_a95c96884326fd::t_0eb2371b0257ec 868-872,932,964-971
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "f837a2557758a5f199261ec36a93e6baeb73cd12",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
