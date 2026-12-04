@@ -105,6 +105,13 @@ class DeepseekV41TextConfig(PretrainedConfig):
                 FutureWarning,
                 stacklevel=2,
             )
+        if kwargs.pop("ac_offload_input_to_cpu", False):
+            warnings.warn(
+                "Move DeepSeek V4.1 text_config.ac_offload_input_to_cpu to "
+                "engine_config.activation_checkpointing.offload_input_to_cpu to enable input offload.",
+                FutureWarning,
+                stacklevel=2,
+            )
 
         self.vocab_size = vocab_size
         self.hidden_size = hidden_size

@@ -73,6 +73,8 @@ engine_config:
   activation_checkpointing:
     enabled: true
     use_reentrant: false
+    # FSDP2 non-reentrant only. Offload the first eligible positional input.
+    offload_input_to_cpu: false
 
   # Engine-managed optimizer configuration.
   optimizer:
