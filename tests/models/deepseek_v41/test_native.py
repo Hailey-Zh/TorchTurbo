@@ -38,6 +38,14 @@ def test_registration_and_hf_round_trip(model, model_path):
     assert not reloaded.layers[1].attn.indexer.wq_b.weight.requires_grad
 
 
+def test_legacy_activation_offload_key_is_not_saved(config):
+    legacy = config.to_dict()
+    legacy["text_config"]["ac_offload_input_to_cpu"] = True
+    with pytest.warns(FutureWarning, match=r"engine_config\.activation_checkpointing\.offload_input_to_cpu"):
+        migrated = DeepseekV41Config.from_dict(legacy)
+    assert "ac_offload_input_to_cpu" not in migrated.to_dict()["text_config"]
+
+
 def test_sft_generation_metadata_without_generation(model):
     assert model.generation_config.use_cache is False
     assert not model.can_generate()
