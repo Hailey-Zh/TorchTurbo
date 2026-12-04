@@ -1,0 +1,23 @@
+docs/runs/deepseek_v41/README_NPU.md
+  s_a95c96884326fd::t_6f6b87e22e376d 28-31
+  s_a95c96884326fd::t_d1897201503b8c 42,61
+  s_a95c96884326fd::t_d169590d1544eb 1-27,32-41,43-60,62-69
+docs/runs/README_NPU.md
+  s_a95c96884326fd::t_d169590d1544eb 41,277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "99b3404378414182615521b93bbf31d27c132481",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
