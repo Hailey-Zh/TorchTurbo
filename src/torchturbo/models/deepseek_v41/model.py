@@ -58,8 +58,6 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         if engine_config.parallel_plan is not None:
             if engine_config.parallel_plan.sp_size != 1:
                 raise NotImplementedError("DeepSeek V4.1 Native training requires SP=1.")
-            if engine_config.parallel_plan.ep_size != 1:
-                raise NotImplementedError("DeepSeek V4.1 Native training requires EP=1.")
         if engine_config.activation_checkpointing.enabled and engine_config.activation_checkpointing.use_reentrant:
             raise NotImplementedError("DeepSeek V4.1 requires non-reentrant activation checkpointing.")
         with super().init_context(config, engine_config):
