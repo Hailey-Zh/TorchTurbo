@@ -1,0 +1,37 @@
+tests/ops/npu/test_deepseek_v41_compressor.py
+  h_f931e2798381e6 1-2,5-7,9-20,34-42,44-51
+  s_a95c96884326fd::t_04cd5b3390214b 3-4,8,21-33,43
+tests/models/deepseek_v41/reference_csa2.py
+  s_a95c96884326fd::t_5c74ea43567379 1-4,7,10-13
+  s_a95c96884326fd::t_2070c161154d44 31-122
+src/torchturbo/models/deepseek_v41/npu.py
+  h_f931e2798381e6 3,5,15,201-246,248-249,252-277
+  s_a95c96884326fd::t_6f895db8558ae9 22,198-200,247,250-251
+tests/models/deepseek_v41/test_cann_compressor.py
+  h_f931e2798381e6 1-7,9,11-21,23-26,28-29,31-34,37-42
+  s_a95c96884326fd::t_65d86b8335765c 8,10,22,27,30,35-36
+tests/models/deepseek_v41/test_fused_policy.py
+  h_f931e2798381e6 64-66,70-71,73-83,87-93
+  s_a95c96884326fd::t_9db43e173288a1 1,67-69,72,84-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "20c0a618e9c46ac6970dd7a1a88c08f2e2eab54c",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
