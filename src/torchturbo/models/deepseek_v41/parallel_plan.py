@@ -1,6 +1,9 @@
 """Native DeepSeek V4.1 FSDP2 plan."""
 
-from ...parallel import FSDPParallelPlan, FSDPPlanSpec
+from torch.distributed.tensor import Shard
+
+from ...parallel import FSDPParallelPlan, FSDPPlacementSpec, FSDPPlanSpec
+from .moe import replace_moe
 
 
 def get_parallel_plan() -> FSDPParallelPlan:
@@ -16,6 +19,10 @@ def get_parallel_plan() -> FSDPParallelPlan:
                 standalone_world_shard=True,
                 activation_checkpoint=True,
                 cast_forward_inputs=False,
+            ),
+            "layers.*.ffn": FSDPPlanSpec(replace_module=replace_moe),
+            "layers.*.ffn.experts": FSDPPlanSpec(
+                placement=FSDPPlacementSpec(Shard(0), "edp"),
             ),
             # Keep the final norm on the default policy and shard the FP32 head separately.
             "norm": FSDPPlanSpec(standalone_world_shard=True),
