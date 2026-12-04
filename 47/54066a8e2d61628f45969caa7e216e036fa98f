@@ -1,0 +1,24 @@
+docs/runs/README_NPU.md
+  s_a95c96884326fd::t_d169590d1544eb 41,277
+docs/runs/deepseek_v41/README_NPU.md
+  s_a95c96884326fd::t_d169590d1544eb 1-27,32-41,43-60,62-64
+  s_a95c96884326fd::t_4375e728ea5963 65-103
+  s_a95c96884326fd::t_6f6b87e22e376d 28-31
+  s_a95c96884326fd::t_d1897201503b8c 42,61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "4754066a8e2d61628f45969caa7e216e036fa98f",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
