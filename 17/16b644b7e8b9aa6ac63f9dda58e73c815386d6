@@ -1,0 +1,36 @@
+tests/models/deepseek_v41/test_mtp_config.py
+  s_a95c96884326fd::t_08b059e918de1f 80-85,91,96-97,105-108,130
+  s_a95c96884326fd::t_4dfda0ef49f654 1-10,12-79,86-90,92-95,98,101-104,109-129,132-135,138-139
+  s_a95c96884326fd::t_b8b330a1790661 99-100,131
+  s_a95c96884326fd::t_bb84e4eed41904 11,136-137
+src/torchturbo/engine/backends/fsdp2/checkpoint/weight_saver.py
+  s_a95c96884326fd::t_e737ae3882bc42 44-46,66-75
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_db93e035261cdb 93-107
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_db93e035261cdb 152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1716b644b7e8b9aa6ac63f9dda58e73c815386d6",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_08b059e918de1f": 124,
+    "t_4dfda0ef49f654": 124,
+    "t_b8b330a1790661": 124,
+    "t_bb84e4eed41904": 124,
+    "t_db93e035261cdb": 124,
+    "t_e737ae3882bc42": 131
+  }
+}
