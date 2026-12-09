@@ -1,0 +1,21 @@
+src/torchturbo/utils/functools.py
+  s_a95c96884326fd::t_33af6ecf9d3b22 59,84-86
+tests/utils/test_functools.py
+  s_a95c96884326fd::t_56240ab657a13f 42,49-51,53-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "49d8bd91ac3dd00e4dc217f3a53b15390a6ffbdf",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
