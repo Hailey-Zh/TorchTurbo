@@ -1,0 +1,29 @@
+src/torchturbo/engine/checkpoint/coordinator.py
+  s_a95c96884326fd::t_35ea45bfdddee3 13,120-125,197-202
+src/torchturbo/models/base.py
+  s_a95c96884326fd::t_df700e083df88a 31-33
+src/torchturbo/models/deepseek_v41/engram/optimizer.py
+  s_a95c96884326fd::t_dab306a106c6b5 169-173,412,421,448
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_4f161125e8068b 207-210
+tests/models/deepseek_v41/test_trainable_host_engram.py
+  s_a95c96884326fd::t_b95cbb7ed96cef 224,278,302
+tests/models/deepseek_v41/test_trainable_host_engram_engine.py
+  s_a95c96884326fd::t_7f811dafbadfe5 21-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "220a80908c91d4b7787863458baa313114c1feff",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
