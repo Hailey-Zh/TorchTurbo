@@ -1,0 +1,21 @@
+src/torchturbo/engine/backends/fsdp2/activation_checkpointing.py
+  s_a95c96884326fd::t_9039c30488922b 41-42
+tests/engine/backends/fsdp2/test_checkpoint_input_version.py
+  s_a95c96884326fd::t_d8da3adf936589 1-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a0a2251dec4eb596bc0f4ac055396d0c4624bbd",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
