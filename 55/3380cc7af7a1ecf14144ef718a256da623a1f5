@@ -1,0 +1,26 @@
+tests/models/deepseek_v41/test_indexer_kl_startup.py
+  s_a95c96884326fd::t_ce019bf2f6360b 1-71
+src/torchturbo/models/deepseek_v41/indexer_kl.py
+  s_a95c96884326fd::t_f3db2be053ad4a 9,54-65
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_8d54ffb6486c85 129,131-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "553380cc7af7a1ecf14144ef718a256da623a1f5",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_ce019bf2f6360b": 163
+  }
+}
