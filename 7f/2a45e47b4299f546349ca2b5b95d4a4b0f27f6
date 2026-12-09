@@ -1,0 +1,28 @@
+src/torchturbo/parallel/fsdp.py
+  s_a95c96884326fd::t_e601000272fd4c 86-88,99
+src/torchturbo/models/deepseek_v41/parallel_plan.py
+  s_a95c96884326fd::t_e601000272fd4c 31-35
+  s_a95c96884326fd::t_e57e0a24ee6f28 37
+src/torchturbo/engine/backends/fsdp2/backend.py
+  s_a95c96884326fd::t_e601000272fd4c 89,703-707,1279,1291,1327-1331,1356
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f2a45e47b4299f546349ca2b5b95d4a4b0f27f6",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_e57e0a24ee6f28": 138,
+    "t_e601000272fd4c": 154
+  }
+}
