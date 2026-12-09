@@ -1,0 +1,26 @@
+tests/models/deepseek_v41/test_trainable_host_engram.py
+  s_a95c96884326fd::t_6c5fc7f78aff9b 180-295
+src/torchturbo/models/deepseek_v41/engram/optimizer.py
+  s_a95c96884326fd::t_d7716817345b3a 8,27-41,50-51,53,56-81,84-85,88-89,93-94,105-111,140,209-216,276,279-299,302-303,391,409,417-420,422,424-425,430,432-438,443-453
+  s_a95c96884326fd::t_ce91e15b9460d0 454
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "591d7dcf056d3e20d1e9435da7b09229ebc0f61f",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_6c5fc7f78aff9b": 163,
+    "t_d7716817345b3a": 163
+  }
+}
