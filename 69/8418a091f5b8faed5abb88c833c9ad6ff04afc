@@ -1,0 +1,20 @@
+src/torchturbo/engine/backends/fsdp2/backend.py
+  h_f931e2798381e6 86-87,661-664,674-678,786-789,1246-1247,1258-1259,1295-1299,1319-1325
+src/torchturbo/parallel/fsdp.py
+  h_f931e2798381e6 83-88,98-99
+tests/engine/backends/fsdp2/test_activation_checkpointing.py
+  h_f931e2798381e6 17,21,188-232
+tests/engine/backends/fsdp2/test_backend_plan.py
+  h_f931e2798381e6 809-816,820,829,843-845,849-861
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "698418a091f5b8faed5abb88c833c9ad6ff04afc",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
