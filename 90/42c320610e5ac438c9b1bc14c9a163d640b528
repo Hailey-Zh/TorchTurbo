@@ -1,0 +1,16 @@
+src/torchturbo/engine/backends/fsdp2/checkpoint/dcp.py
+  h_f931e2798381e6 438-445,449
+tests/engine/backends/fsdp2/test_dcp_ep_groups.py
+  h_f931e2798381e6 1-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "9042c320610e5ac438c9b1bc14c9a163d640b528",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
