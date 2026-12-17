@@ -1,0 +1,25 @@
+tests/models/deepseek_v41/reference_csa2.py
+  s_a95c96884326fd::t_9860a988c9c40a 1-4,7,10-13,31-122
+tests/models/deepseek_v41/test_cann_compressor.py
+  s_a95c96884326fd::t_30888d7ed91cde 1-42
+tests/models/deepseek_v41/test_fused_policy.py
+  s_a95c96884326fd::t_b4e2524ea6a68e 1,64-93
+tests/ops/npu/test_deepseek_v41_compressor.py
+  s_a95c96884326fd::t_698e8624366030 1-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "cd7e98b46c473c208bd68be9781df5d33b8dae38",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
