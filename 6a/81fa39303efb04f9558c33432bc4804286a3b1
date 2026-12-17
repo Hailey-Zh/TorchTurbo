@@ -1,0 +1,46 @@
+src/torchturbo/engine/backends/fsdp2/backend.py
+  h_f931e2798381e6 31,53,134,1505-1507,1517-1518,1671-1676,1709-1710,1718-1720,1739-1744,1751-1758,1766-1768
+src/torchturbo/engine/backends/fsdp2/checkpoint/dcp.py
+  h_f931e2798381e6 17,19,60-70,384-385,401-402,417-418,471-472
+src/torchturbo/engine/checkpoint/coordinator.py
+  h_f931e2798381e6 13,120-125,197-202
+src/torchturbo/engine/core.py
+  h_f931e2798381e6 635,637-638,676-679,682-689
+src/torchturbo/engine/optimizers/plan.py
+  h_f931e2798381e6 8,10,19-30,161-162,176,237-238,253-255,265-270,272,295
+src/torchturbo/models/base.py
+  h_f931e2798381e6 3,17-18,21,31-37,232-245
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  h_f931e2798381e6 168-169
+src/torchturbo/models/deepseek_v41/engram/host_embedding.py
+  h_f931e2798381e6 1,3,23,162,176-182,184-195,197-198,229,233,248-298
+src/torchturbo/models/deepseek_v41/engram/modeling.py
+  h_f931e2798381e6 247,259
+src/torchturbo/models/deepseek_v41/engram/optimizer.py
+  h_f931e2798381e6 1-459
+src/torchturbo/models/deepseek_v41/model.py
+  h_f931e2798381e6 5,16,27-28,114-115,136-141,159-160,167,171,183-184,200,203-246
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  h_f931e2798381e6 34,1586-1587,1638
+tests/engine/test_core.py
+  h_f931e2798381e6 51,514,641
+tests/engine/test_qk_clip_plan.py
+  h_f931e2798381e6 24,43-46,48
+tests/models/deepseek_v41/test_frozen_host_lookup.py
+  h_f931e2798381e6 11,27,32-33,48
+tests/models/deepseek_v41/test_trainable_host_engram.py
+  h_f931e2798381e6 1-310
+tests/models/deepseek_v41/test_trainable_host_engram_engine.py
+  h_f931e2798381e6 1-309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "6a81fa39303efb04f9558c33432bc4804286a3b1",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
