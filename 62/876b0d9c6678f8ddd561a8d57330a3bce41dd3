@@ -1,0 +1,21 @@
+src/torchturbo/models/deepseek_v41/npu.py
+  s_a95c96884326fd::t_4cfa7f9726f72d 4,13,17,27-36,38-51,66,89-154,185-188
+tests/models/deepseek_v41/test_fused_policy.py
+  s_a95c96884326fd::t_c58de54d809a7e 7,38-42,45,53-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "62876b0d9c6678f8ddd561a8d57330a3bce41dd3",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
