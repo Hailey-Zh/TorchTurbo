@@ -1,0 +1,23 @@
+scripts/runs/deepseek_v41/lf_text_sft.sh
+  s_a95c96884326fd::t_17ace544abf3ec 1-11
+src/torchturbo/models/deepseek_v41/lf_template.py
+  s_a95c96884326fd::t_6a763ffe75df13 1-15
+tests/adapters/llamafactory_v0/test_deepseek_v41.py
+  s_a95c96884326fd::t_11d7eef05b070e 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "ec174d81b8c2d6fc68b9ab0bab7001ed6092b03f",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
