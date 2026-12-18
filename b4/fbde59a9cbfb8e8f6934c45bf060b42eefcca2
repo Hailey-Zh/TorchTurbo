@@ -1,0 +1,23 @@
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_04aa2099c5e023 9,98-104
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_89919c9d0ecdd0 6,15-16,18,27-29,79-84,93,97,111-115
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  s_a95c96884326fd::t_fb6cd1c5c65e7f 1054-1055,1059-1063
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "b4fbde59a9cbfb8e8f6934c45bf060b42eefcca2",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
