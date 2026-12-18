@@ -1,0 +1,47 @@
+src/torchturbo/engine/backends/fsdp2/checkpoint/weight_loader.py
+  s_a95c96884326fd::t_b565d4d5cc9eb7 111,182,606,756-761
+src/torchturbo/engine/backends/fsdp2/checkpoint/weight_saver.py
+  s_a95c96884326fd::t_012c3ead4d9aed 137,223-224,404-405,535-542,570-574
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_f3741b667ecb70 85-86,159-164
+src/torchturbo/models/deepseek_v41/engram/host_embedding.py
+  s_a95c96884326fd::t_eee5ec2dad3225 1-236
+src/torchturbo/models/deepseek_v41/engram/modeling.py
+  s_a95c96884326fd::t_7c9f6cf25b3165 193-194,198
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_19660a9b2922c1 17,25,27,37,76-91,132-139,156,162,167,185-187
+src/torchturbo/models/deepseek_v41/parallel_plan.py
+  s_a95c96884326fd::t_7e49e5d74888f4 6,10,16-18,37-38
+src/torchturbo/models/weight_converter.py
+  s_a95c96884326fd::t_c66bd02a59cab9 3-4,56-65,67-70
+tests/unit_tests/engine/backends/fsdp2/test_checkpoint_distributed.py
+  s_a95c96884326fd::t_39e57697fef167 250
+tests/unit_tests/engine/backends/fsdp2/test_weight_loader.py
+  s_a95c96884326fd::t_3e30dc07730ec9 40,208
+tests/unit_tests/engine/backends/fsdp2/test_weight_saver.py
+  s_a95c96884326fd::t_d263ddf11c712f 123
+tests/unit_tests/models/deepseek_v41/test_frozen_host_dcp.py
+  s_a95c96884326fd::t_15995c4b68716d 1-70
+tests/unit_tests/models/deepseek_v41/test_frozen_host_lookup.py
+  s_a95c96884326fd::t_ea8f30771f3c0b 1-48
+tests/unit_tests/models/deepseek_v41/test_host_engram_engine.py
+  s_a95c96884326fd::t_e9cce90447e8a0 1-211
+tests/unit_tests/models/deepseek_v41/test_indexer_kl_engine.py
+  s_a95c96884326fd::t_ecb788a1fca217 1-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "c2fe57a635429a827a8418d8d2b2a60a8d26775b",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
