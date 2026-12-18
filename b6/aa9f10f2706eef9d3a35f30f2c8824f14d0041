@@ -1,0 +1,51 @@
+src/torchturbo/engine/backends/fsdp2/backend.py
+  s_a95c96884326fd::t_f9f02ced6936be 31,53,132,1469-1471,1481-1482,1635-1640,1673-1674,1682-1684,1703-1708,1715-1722,1730-1732
+src/torchturbo/engine/backends/fsdp2/checkpoint/dcp.py
+  s_a95c96884326fd::t_ea9d7dbdc569a9 17,19,60-70,384-385,401-402,417-418,463-464
+src/torchturbo/engine/checkpoint/coordinator.py
+  s_a95c96884326fd::t_157edbb2427c56 13,120-125,197-202
+src/torchturbo/engine/core.py
+  s_a95c96884326fd::t_2a86af9218711c 635,637-638,676-679,682-689
+src/torchturbo/engine/optimizers/plan.py
+  s_a95c96884326fd::t_f1d6377a424ad4 8,10,19-30,161-162,176,237-238,253-255,265-270,272,295
+src/torchturbo/models/base.py
+  s_a95c96884326fd::t_d2cca78519b184 3,18-19,22,32-38,237-250
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_0f9f343094efcf 161-162
+src/torchturbo/models/deepseek_v41/engram/host_embedding.py
+  s_a95c96884326fd::t_08e7996046eb47 1,3,23,162,176-182,184-195,197-198,229,233,248-298
+src/torchturbo/models/deepseek_v41/engram/modeling.py
+  s_a95c96884326fd::t_5ad58867ef7bc9 247,259
+src/torchturbo/models/deepseek_v41/engram/optimizer.py
+  s_a95c96884326fd::t_ea2341092a108d 1-459
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_b40e3629193037 5,16,27-28,114-115,136-141,159-160,167,171,183-184,200,203-246
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  s_a95c96884326fd::t_2deb32c6637182 34,1586-1587,1638
+tests/unit_tests/engine/test_core.py
+  s_a95c96884326fd::t_87cdadec04119f 51,514,641
+tests/unit_tests/engine/test_qk_clip_plan.py
+  s_a95c96884326fd::t_6e5c99b13e2ba6 24,43-46,48
+tests/unit_tests/models/deepseek_v41/test_frozen_host_lookup.py
+  s_a95c96884326fd::t_49b311629641aa 11,27,32-33,48
+tests/unit_tests/models/deepseek_v41/test_trainable_host_engram.py
+  s_a95c96884326fd::t_c774286d20cfb5 1-310
+tests/unit_tests/models/deepseek_v41/test_trainable_host_engram_engine.py
+  s_a95c96884326fd::t_290c67a8fe2f02 1-309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "b6aa9f10f2706eef9d3a35f30f2c8824f14d0041",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
