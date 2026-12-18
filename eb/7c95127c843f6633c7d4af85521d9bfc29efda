@@ -1,7 +1,9 @@
 docs/runs/README_NPU.md
   s_a95c96884326fd::t_8ffce09c402750 41,277
+  s_a95c96884326fd::t_cecdf20c6f24e2 41,277-278
 docs/runs/deepseek_v41/README_NPU.md
   s_a95c96884326fd::t_fc8a39574550a0 1-245
+  s_a95c96884326fd::t_0f6f51f71dc256 1-83,84-228,230-245
 ---
 {
   "schema_version": "authorship/3.0.0",
