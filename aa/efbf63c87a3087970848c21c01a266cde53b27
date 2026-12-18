@@ -1,0 +1,35 @@
+scripts/runs/deepseek_v41/engine_sft.yaml
+  s_a95c96884326fd::t_b91ab14081f00e 1-10
+scripts/runs/deepseek_v41/swift_text_sft.sh
+  s_a95c96884326fd::t_d7d1aa3b51641d 1-11
+scripts/runs/deepseek_v41/text_sft_common.sh
+  s_a95c96884326fd::t_b2d99ff2694be8 1-78
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_2cb1583959ef2c 5,16,45-58,151
+src/torchturbo/models/deepseek_v41/swift_template.py
+  s_a95c96884326fd::t_095aed90b93bbe 1-16
+tests/unit_tests/adapters/deepseek_v41.py
+  s_a95c96884326fd::t_a91f80ee628b58 1-31
+tests/unit_tests/adapters/msswift/test_deepseek_v41.py
+  s_a95c96884326fd::t_e1f565e4cd92db 1-36
+tests/unit_tests/models/deepseek_v41/test_indexer_kl_startup.py
+  s_a95c96884326fd::t_6cf45a4630e8cf 78-85
+tests/unit_tests/models/deepseek_v41/test_trainable_host_engram_engine.py
+  s_a95c96884326fd::t_cbb28b1811ddc3 310-326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "aaefbf63c87a3087970848c21c01a266cde53b27",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
