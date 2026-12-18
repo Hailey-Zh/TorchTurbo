@@ -1,0 +1,21 @@
+docs/runs/README_NPU.md
+  s_a95c96884326fd::t_15a40b9220fddc 41,277
+docs/runs/deepseek_v41/README_NPU.md
+  s_a95c96884326fd::t_9fbe1726a2ac6d 1-245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "0253747cb7df1501dc15f84341263c8f02bf3b3a",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
