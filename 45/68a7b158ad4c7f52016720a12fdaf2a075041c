@@ -1,0 +1,51 @@
+docs/runs/deepseek_v41/README_NPU.md
+  s_a95c96884326fd::t_e4d62500701b46 17-23,83,138-140,212-215,236
+scripts/runs/deepseek_v41/text_sft_common.sh
+  s_a95c96884326fd::t_cdabaf9fcf0a90 51-56,59,65,69
+src/torchturbo/engine/backends/fsdp2/backend.py
+  s_a95c96884326fd::t_782cc9251f5d4a 1659,1685-1687,1694
+src/torchturbo/engine/backends/fsdp2/checkpoint/weight_loader.py
+  s_a95c96884326fd::t_20fe1fa0458f19 181,605
+src/torchturbo/engine/checkpoint/coordinator.py
+  s_a95c96884326fd::t_c2b7ae378da52e 119-121,193
+src/torchturbo/engine/core.py
+  s_a95c96884326fd::t_964d66e0d0eb50 675
+src/torchturbo/engine/optimizers/plan.py
+  s_a95c96884326fd::t_ca3ff6e1929223 8,10,162,247,270
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  s_a95c96884326fd::t_2ad25f6a4c0ffa 161-162
+src/torchturbo/models/deepseek_v41/engram.py
+  s_a95c96884326fd::t_fbda59bd4f4f3b 1,234,246,257-258
+src/torchturbo/models/deepseek_v41/model.py
+  s_a95c96884326fd::t_7271a4e0496790 6,18,26,28,91-94,116-123,145-146,179,197-201
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  s_a95c96884326fd::t_08710137862a50 33,1635
+src/torchturbo/models/deepseek_v41/parallel_plan.py
+  s_a95c96884326fd::t_d1dbab5f136483 9
+tests/unit_tests/engine/test_core.py
+  s_a95c96884326fd::t_7f351f823f4f0b 51,514,641
+tests/unit_tests/engine/test_qk_clip_plan.py
+  s_a95c96884326fd::t_dd8a4df2f2890a 43
+tests/unit_tests/models/deepseek_v41/test_frozen_host_dcp.py
+  s_a95c96884326fd::t_d2085b7ab9e055 1,14,16-17,24-25,27-28,31-32,36-38,44-46,52,54-56
+tests/unit_tests/models/deepseek_v41/test_frozen_host_lookup.py
+  s_a95c96884326fd::t_86883ef962e749 1,10-11,14-27,33-50,58,60-61,64,67-69
+tests/unit_tests/models/deepseek_v41/test_host_engram_engine.py
+  s_a95c96884326fd::t_2e6cde3bf9dfef 5,9,12,24-26,72-135,161,165-167,172,174,177,205-207,209,236-240,247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "4568a7b158ad4c7f52016720a12fdaf2a075041c",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  s_a95c96884326fd::t_bfc20bf52e10b1 6-7,13,995-996,1245-1253,1289,1293,1296-1298,1309,1326,1337,1344-1346,1358,1364-1365,1383-1384,1684,1687,1700,1709,1714
+tests/unit_tests/models/deepseek_v41/test_engine.py
+  s_a95c96884326fd::t_f20803ffe2c1dc 125-126,128-131,241,260,286-287,292-299,326-329,337-339
+tests/unit_tests/models/deepseek_v41/test_native.py
+  s_a95c96884326fd::t_b43a105214d28f 4,189-239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "51d4a5419bc8b5bab9a84c47a4b21dc0f5fe8d33",
+  "prompts": {},
+  "sessions": {
+    "s_a95c96884326fd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23594-3b7b-7850-a27c-e3f14edfd9da",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
