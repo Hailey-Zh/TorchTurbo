@@ -1,0 +1,18 @@
+scripts/runs/deepseek_v41/text_sft_common.sh
+  h_f931e2798381e6 41,43,57-67
+src/torchturbo/models/deepseek_v41/engram.py
+  h_f931e2798381e6 3,119-123,170-172
+tests/unit_tests/models/deepseek_v41/test_host_engram_engine.py
+  h_f931e2798381e6 23,116-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "702fcaf820169278515767ea16e2079a9a8bbf71",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
