@@ -1,0 +1,16 @@
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  h_f931e2798381e6 1468-1477,1480-1486,1489
+tests/unit_tests/models/deepseek_v41/test_native.py
+  h_f931e2798381e6 309-312,314-318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f7fff3e4ed9f5e4051e41610f26de7592d6284e5",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
