@@ -1,0 +1,20 @@
+src/torchturbo/adapters/_training.py
+  h_f931e2798381e6 1-11
+src/torchturbo/adapters/llamafactory_v0/trainer.py
+  h_f931e2798381e6 16,466-467
+src/torchturbo/adapters/msswift/trainer.py
+  h_f931e2798381e6 21,316-317
+tests/unit_tests/adapters/test_sft_token_count.py
+  h_f931e2798381e6 13-18,20,23,26-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "a15b1cf7bb46f652711d8706f89a78da29d89a73",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
