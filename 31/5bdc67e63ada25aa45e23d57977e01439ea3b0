@@ -1,0 +1,14 @@
+tests/unit_tests/adapters/test_sft_token_count.py
+  h_f931e2798381e6 32,35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "315bdc67e63ada25aa45e23d57977e01439ea3b0",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
