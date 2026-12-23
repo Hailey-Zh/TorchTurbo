@@ -1,0 +1,16 @@
+src/torchturbo/models/deepseek_v41/npu.py
+  h_f931e2798381e6 14,31-32,69-70,77,79,83-85,88-94,101,104-105,114-128,367-368,373-375,464,467-471,477,479-480
+tests/unit_tests/models/deepseek_v41/test_fused_policy.py
+  h_f931e2798381e6 2,94,158-159,161-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "bddd25faf558440c4e903e090834f1ec955d65f3",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
