@@ -1,0 +1,14 @@
+tests/unit_tests/models/deepseek_v41/test_engine.py
+  h_f931e2798381e6 68,123-128,172-173,182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f350484393adfa988fcc9da992c7ea2b427cd3b3",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
