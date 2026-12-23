@@ -1,0 +1,24 @@
+docs/runs/deepseek_v41/README_NPU.md
+  h_f931e2798381e6 132,152-156
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  h_f931e2798381e6 237,243,246,1601,1720,1735
+tests/unit_tests/models/deepseek_v41/reference_native.py
+  h_f931e2798381e6 180,198
+tests/unit_tests/models/deepseek_v41/test_engine.py
+  h_f931e2798381e6 357,359,381-395
+tests/unit_tests/models/deepseek_v41/test_native.py
+  h_f931e2798381e6 43-53
+tests/unit_tests/models/deepseek_v41/test_reference_native.py
+  h_f931e2798381e6 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "425c5b372f333d863d163f0f66703bb59cb0e4e3",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
