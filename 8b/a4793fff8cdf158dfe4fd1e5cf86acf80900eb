@@ -1,0 +1,18 @@
+src/torchturbo/engine/backends/fsdp2/backend.py
+  h_f931e2798381e6 1916-1922,1924
+tests/unit_tests/adapters/test_sft_token_count.py
+  h_f931e2798381e6 1-52
+tests/unit_tests/engine/backends/fsdp2/test_chunked_loss.py
+  h_f931e2798381e6 595-597,599-609,614-616,623-625
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "8ba4793fff8cdf158dfe4fd1e5cf86acf80900eb",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}

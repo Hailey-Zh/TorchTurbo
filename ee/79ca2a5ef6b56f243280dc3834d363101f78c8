@@ -1,0 +1,14 @@
+tests/unit_tests/engine/backends/fsdp2/test_backend_plan.py
+  h_f931e2798381e6 161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "ee79ca2a5ef6b56f243280dc3834d363101f78c8",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}

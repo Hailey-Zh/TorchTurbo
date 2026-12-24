@@ -1,0 +1,16 @@
+docs/runs/README_NPU.md
+  h_f931e2798381e6 41,277
+docs/runs/deepseek_v41/README_NPU.md
+  h_f931e2798381e6 1-33,36-44,48-292
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "a774ba305a91814f588b39398a487adaf4241e0f",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
