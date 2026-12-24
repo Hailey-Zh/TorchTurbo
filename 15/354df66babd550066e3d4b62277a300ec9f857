@@ -1,0 +1,14 @@
+src/torchturbo/models/deepseek_v41/engram.py
+  h_f931e2798381e6 1-289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "15354df66babd550066e3d4b62277a300ec9f857",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
