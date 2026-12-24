@@ -1,0 +1,14 @@
+src/torchturbo/models/deepseek_v41/npu.py
+  h_f931e2798381e6 1-631
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "084f5fd54859a4c053b986e0744f7752c6414bfe",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
