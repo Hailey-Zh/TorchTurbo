@@ -1,0 +1,18 @@
+tests/unit_tests/models/deepseek_v41/test_sparse_contract.py
+  h_f931e2798381e6 1-70
+tests/unit_tests/ops/npu/test_deepseek_v41_lightning_indexer.py
+  h_f931e2798381e6 1-94
+tests/unit_tests/ops/npu/test_deepseek_v41_sparse_attention.py
+  h_f931e2798381e6 1-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "b3147b54f0866fe99a30f897dcbcd616a40dd8e6",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
