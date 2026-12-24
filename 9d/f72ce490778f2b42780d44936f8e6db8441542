@@ -1,0 +1,14 @@
+scripts/runs/deps/swift_deps.sh
+  h_f931e2798381e6 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "9df72ce490778f2b42780d44936f8e6db8441542",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
