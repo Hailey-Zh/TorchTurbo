@@ -1,0 +1,24 @@
+src/torchturbo/adapters/_training.py
+  h_f931e2798381e6 1-11
+src/torchturbo/adapters/llamafactory_v0/trainer.py
+  h_f931e2798381e6 16,466-467
+src/torchturbo/adapters/msswift/trainer.py
+  h_f931e2798381e6 21,293-294
+src/torchturbo/engine/backends/fsdp2/backend.py
+  h_f931e2798381e6 1921-1927,1929
+tests/unit_tests/adapters/test_sft_token_count.py
+  h_f931e2798381e6 1-52
+tests/unit_tests/engine/backends/fsdp2/test_chunked_loss.py
+  h_f931e2798381e6 595-618
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "ab0a86df9b158a18e5618daaadc75faeb7143f6d",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
