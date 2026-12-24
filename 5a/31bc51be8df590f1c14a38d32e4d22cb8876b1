@@ -1,0 +1,14 @@
+tests/unit_tests/ops/npu/test_deepseek_v41_fused_ops.py
+  h_f931e2798381e6 197,231-249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "5a31bc51be8df590f1c14a38d32e4d22cb8876b1",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
