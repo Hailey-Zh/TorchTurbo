@@ -1,0 +1,18 @@
+src/torchturbo/models/deepseek_v41/configuration_deepseek_v41.py
+  h_f931e2798381e6 159-160,180-184
+src/torchturbo/models/deepseek_v41/model.py
+  h_f931e2798381e6 42
+tests/unit_tests/models/deepseek_v41/test_host_engram_engine.py
+  h_f931e2798381e6 116,120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "e69c2c0a6bf9c43a07a8006f52d5278e1c992ff5",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
