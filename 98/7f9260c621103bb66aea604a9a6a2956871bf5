@@ -1,0 +1,104 @@
+README.md
+  h_f931e2798381e6 381,391
+README_zh.md
+  h_f931e2798381e6 331,340
+scripts/runs/config_example.yaml
+  h_f931e2798381e6 63-68,136-137
+src/torchturbo/adapters/llamafactory_v0/patches.py
+  h_f931e2798381e6 842,919,923,927
+src/torchturbo/adapters/msswift/trainer.py
+  h_f931e2798381e6 37-38,49,75
+src/torchturbo/engine/__init__.py
+  h_f931e2798381e6 56,112
+src/torchturbo/engine/args.py
+  h_f931e2798381e6 121-124,182,190,322-332,474-482
+src/torchturbo/engine/backends/base.py
+  h_f931e2798381e6 17,252-253,259
+src/torchturbo/engine/backends/fsdp2/backend.py
+  h_f931e2798381e6 41,53,122-126,467-475,1144,1151,1662-1663,1665-1667,1669-1693,2018,2026
+src/torchturbo/engine/config.py
+  h_f931e2798381e6 31,57,375-386,394,411-414,673-675,751-752,854-856,892,915,939,987-988,1200,1323-1327,1357
+src/torchturbo/engine/core.py
+  h_f931e2798381e6 37-41,208,630-640
+src/torchturbo/models/bailing_hybrid/model.py
+  h_f931e2798381e6 48-52
+src/torchturbo/models/bailing_hybrid/modeling_bailing_moe_v3.py
+  h_f931e2798381e6 1227,1514-1515,1519,1699-1702
+src/torchturbo/models/bailing_moe_v3_vl/model.py
+  h_f931e2798381e6 69-73
+src/torchturbo/models/bailing_moe_v3_vl/modeling_bailing_moe_v3_vl.py
+  h_f931e2798381e6 1972,2251,2257,2843,2845-2846
+src/torchturbo/models/base.py
+  h_f931e2798381e6 27,222,226-244
+src/torchturbo/models/modules/lm_head.py
+  h_f931e2798381e6 1-14
+src/torchturbo/models/modules/loss/chunk_loss.py
+  h_f931e2798381e6 30,39-41,43,93,95,127,174,187,301
+src/torchturbo/models/qwen3_5/model.py
+  h_f931e2798381e6 43
+src/torchturbo/models/qwen3_5/modeling_qwen3_5.py
+  h_f931e2798381e6 957-958,985,989,1011,2080-2083
+src/torchturbo/models/qwen3_5_moe/model.py
+  h_f931e2798381e6 44
+src/torchturbo/models/qwen3_5_moe/modeling_qwen3_5_moe.py
+  h_f931e2798381e6 996,1498-1499,1526,1530,2397-2400
+src/torchturbo/models/qwen3_5_moe_text/modeling_qwen3_5_moe_text.py
+  h_f931e2798381e6 96-99
+src/torchturbo/models/qwen4_exp/modeling_qwen4_exp.py
+  h_f931e2798381e6 1303,1356,1385-1387,2590-2591
+src/torchturbo/runtime/__init__.py
+  h_f931e2798381e6 4-8,27-29
+src/torchturbo/runtime/numa.py
+  h_f931e2798381e6 1-198
+tests/unit_tests/adapters/llamafactory_v0/test_patches.py
+  h_f931e2798381e6 6,99,125,127,135-136,141-153
+tests/unit_tests/adapters/msswift/test_config.py
+  h_f931e2798381e6 565-568,571
+tests/unit_tests/engine/backends/fsdp2/test_backend_plan.py
+  h_f931e2798381e6 21,24,65,208-210,215-262
+tests/unit_tests/engine/backends/fsdp2/test_chunked_loss.py
+  h_f931e2798381e6 37
+tests/unit_tests/engine/backends/fsdp2/test_mtp_grad_distributed.py
+  h_f931e2798381e6 1-132
+tests/unit_tests/engine/backends/fsdp2/test_mtp_loss.py
+  h_f931e2798381e6 1-275
+tests/unit_tests/engine/test_args.py
+  h_f931e2798381e6 235-236,239-240
+tests/unit_tests/engine/test_config.py
+  h_f931e2798381e6 534,666,674,686,693-694
+tests/unit_tests/engine/test_engine_config_loading.py
+  h_f931e2798381e6 621,847-852,854-856,859
+tests/unit_tests/engine/test_freeze.py
+  h_f931e2798381e6 10-11,60-89
+tests/unit_tests/engine/test_qk_clip_distributed.py
+  h_f931e2798381e6 23,447,456,488,512-516,536-546
+tests/unit_tests/models/bailing_hybrid/test_chunked_loss_contract.py
+  h_f931e2798381e6 60-62
+tests/unit_tests/models/bailing_hybrid/test_model.py
+  h_f931e2798381e6 8,48-65
+tests/unit_tests/models/bailing_hybrid/test_packed_attention_mask.py
+  h_f931e2798381e6 153
+tests/unit_tests/models/bailing_moe_v3_vl/test_model.py
+  h_f931e2798381e6 4,663-729,769,775-800
+tests/unit_tests/models/deepseek_v4/test_mtp.py
+  h_f931e2798381e6 14-15,57-69,287-298
+tests/unit_tests/models/kimi_k25/test_chunked_loss_contract.py
+  h_f931e2798381e6 56
+tests/unit_tests/models/modules/test_lm_loss.py
+  h_f931e2798381e6 12,58,64-74,149,170,196-219,241,496-502,511,616,646
+tests/unit_tests/models/qwen3_5/test_mtp.py
+  h_f931e2798381e6 15,83,88,90-93,112-113,116,119-125,163-176,187-193,204,208-215
+tests/unit_tests/models/qwen4_exp/test_mtp.py
+  h_f931e2798381e6 5,211-213,215-217,399-424,426-427,429-434,437-440,447,461,465-466,469,471,475-484
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "987f9260c621103bb66aea604a9a6a2956871bf5",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
