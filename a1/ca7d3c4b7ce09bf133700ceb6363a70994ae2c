@@ -1,0 +1,20 @@
+src/torchturbo/models/deepseek_v41/model.py
+  h_f931e2798381e6 13,15,21,44-49,72-76,101-105,127-138,162-166
+tests/unit_tests/models/deepseek_v41/test_frozen_host_dcp.py
+  h_f931e2798381e6 1-56
+tests/unit_tests/models/deepseek_v41/test_frozen_host_lookup.py
+  h_f931e2798381e6 1-69
+tests/unit_tests/models/deepseek_v41/test_host_engram_engine.py
+  h_f931e2798381e6 1-288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "a1ca7d3c4b7ce09bf133700ceb6363a70994ae2c",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
