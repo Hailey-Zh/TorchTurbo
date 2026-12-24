@@ -1,0 +1,16 @@
+src/torchturbo/models/deepseek_v41/npu.py
+  h_f931e2798381e6 352-353
+tests/unit_tests/models/deepseek_v41/test_sparse_contract.py
+  h_f931e2798381e6 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "528703a3d8f955e52db5262585326b5f24582695",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
