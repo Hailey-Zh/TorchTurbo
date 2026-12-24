@@ -1,0 +1,18 @@
+tests/unit_tests/models/deepseek_v41/test_frozen_host_dcp.py
+  h_f931e2798381e6 1-56
+tests/unit_tests/models/deepseek_v41/test_frozen_host_lookup.py
+  h_f931e2798381e6 1-69
+tests/unit_tests/models/deepseek_v41/test_host_engram_engine.py
+  h_f931e2798381e6 1-322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "699d8cb3985da874674b0eb24deaf96fd90b2450",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
