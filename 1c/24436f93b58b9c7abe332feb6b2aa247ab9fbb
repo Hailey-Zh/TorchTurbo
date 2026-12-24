@@ -1,0 +1,16 @@
+src/torchturbo/engine/backends/fsdp2/checkpoint/weight_saver.py
+  h_f931e2798381e6 45-46,67,69-70,72-74,76
+tests/unit_tests/engine/backends/fsdp2/test_weight_saver.py
+  h_f931e2798381e6 146-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "1c24436f93b58b9c7abe332feb6b2aa247ab9fbb",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
