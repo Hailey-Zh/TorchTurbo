@@ -1,0 +1,16 @@
+src/torchturbo/engine/backends/fsdp2/backend.py
+  h_f931e2798381e6 2070-2076
+tests/unit_tests/engine/backends/fsdp2/test_chunked_loss.py
+  h_f931e2798381e6 619-646
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "271457f001eec6799f43f47fa9588143559ee0a6",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
