@@ -1,0 +1,14 @@
+src/torchturbo/ops/providers/npu/cann_compressor.py
+  h_f931e2798381e6 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "82f72bd47f1066c243c079e46885b51ea1d0e600",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
