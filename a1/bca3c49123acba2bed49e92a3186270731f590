@@ -1,0 +1,20 @@
+scripts/runs/deepseek_v41/swift_text_sft.sh
+  h_f931e2798381e6 1-11
+scripts/runs/deps/swift_deps.sh
+  h_f931e2798381e6 24
+src/torchturbo/models/deepseek_v41/swift_template.py
+  h_f931e2798381e6 1-16
+tests/unit_tests/adapters/msswift/test_deepseek_v41.py
+  h_f931e2798381e6 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "a1bca3c49123acba2bed49e92a3186270731f590",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
