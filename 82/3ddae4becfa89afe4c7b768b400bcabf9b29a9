@@ -1,0 +1,18 @@
+tests/unit_tests/models/deepseek_v41/test_engine.py
+  h_f931e2798381e6 134
+tests/unit_tests/models/deepseek_v41/test_host_engram_engine.py
+  h_f931e2798381e6 227
+tests/unit_tests/models/deepseek_v41/test_indexer_kl_engine.py
+  h_f931e2798381e6 136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "823ddae4becfa89afe4c7b768b400bcabf9b29a9",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
