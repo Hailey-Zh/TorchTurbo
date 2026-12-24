@@ -1,0 +1,14 @@
+tests/unit_tests/models/deepseek_v41/test_host_engram_engine.py
+  h_f931e2798381e6 186-188,199-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "bc7489ea16cfa9930b158c706fe9947c8a455a85",
+  "prompts": {},
+  "humans": {
+    "h_f931e2798381e6": {
+      "author": "Hailey-Zh <hongyizhao7@gmail.com>"
+    }
+  }
+}
