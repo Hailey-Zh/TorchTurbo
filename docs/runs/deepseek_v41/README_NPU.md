@@ -1,0 +1,295 @@
+# DeepSeek V4.1 NPU
+
+See the [NPU Training Guide](../README_NPU.md) for dataset preparation, container setup, and common training options.
+
+Use a build that includes the cache invalidation and FSDP2 precision controls
+from [PR #117](https://github.com/inclusionAI/TorchTurbo/pull/117). This
+text-only SFT path trains the backbone and Engram projections with frozen
+Engram tables. Keep MTP and DSpark disabled. Use the default all-to-all
+MoE dispatcher without virtual expert balancing, auxiliary router loss
+or z-loss. The Flash checkpoint uses `gate_temp=1.0`, `sqrtsoftplus` and
+`norm_topk_prob=true`. Both launchers set `--average_tokens_across_devices true`.
+Custom launchers must also count supervised tokens across the whole optimizer
+step. A rank or microbatch may be empty, but the global step count must be positive.
+
+## Model Preparation
+
+Mount a DeepSeek V4.1 Flash BF16 checkpoint in the container with its model
+config, tokenizer files, and indexed safetensors shards. The example uses a
+six-layer checkpoint. Set `MODEL` to its in-container path.
+
+```bash
+export MODEL=/models/DeepSeek-V4.1-Flash-6layer
+```
+
+For a frozen Host Engram run, use `text_config.engram_host_offload=true`
+and `text_config.train_engram=false` in the runtime model configuration.
+Each node shares one copy of the frozen BF16 tables across its local ranks.
+Reserve enough free space in `/dev/shm` for all tables on each node,
+independent of EP size. For example, two tables with 768,022,850 rows in
+total and 256 BF16 values per row require 366.22 GiB before overhead.
+The Engram projections remain trainable. With activation checkpointing
+enabled, each Engram is checkpointed independently of its decoder and
+repeats the host lookup during backward.
+
+Only the text backbone is trained. Training the MTP or DSpark draft layers
+is not supported. Load the original 40-layer checkpoint with `--tt_enable_mtp false`.
+Its three MTP layers and their weights are skipped. TorchTurbo keeps the
+40 decoder compression ratios in the runtime configuration and HF export.
+Keep the original checkpoint configuration and files intact.
+
+## Training Examples
+
+Use separate environments for ms-swift 4.4.2 and LLaMA-Factory 0.9.5.
+For Swift use Transformers 5.9.0, datasets 4.8.4 (provides
+`datasets.features.Json`), binpacking 1.5.2 and future 1.0.0. Test the raw
+JSONL path with packing enabled. Keep datasets 4.8.4 in the Swift environment
+even if a shared environment setup script selects a newer release.
+For LF use Transformers 5.5.4 and
+datasets 4.0.0. Keep the dependency checks and `--pure_bf16 true` enabled.
+Install the appropriate framework and TorchTurbo before launching. On
+Ascend, install DSV4.1-compatible CANN operators on every host. SP requires
+Sparse MLA forward, backward and both metadata functions. Indexer KL also
+requires Lightning Indexer and its KL kernels. The provider checks the
+callable interfaces. Run the packed Sparse MLA test on the target image
+to verify kernel compatibility before a multi-node run.
+
+```bash
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+python -c 'import acl, cann_ops_transformer, torch, torch_npu; assert torch.npu.is_available(); assert callable(cann_ops_transformer.compressor)'
+python -m pytest -q tests/unit_tests/ops/npu/test_deepseek_v41_sparse_attention.py
+```
+
+Both launchers use [engine_sft.yaml](../../../scripts/runs/deepseek_v41/engine_sft.yaml)
+and the `deepseek_v41` non-thinking chat template. Supply plain assistant
+answers without role markers or thinking tags. Each conversation starts
+with BOS, an optional `<｜System｜>` message, then user/assistant pairs.
+The prompt ends in `<｜Assistant｜></think>`. Only answers and their EOS
+tokens are supervised, including previous turns. The V4 templates differ
+in system formatting or loss masking.
+
+### Shared settings
+
+Run from the repository root on each node. For example, with an
+appropriately sized six-layer checkpoint, use two nodes of 16 NPUs.
+Set `NODE_RANK` to 0 or 1 on the corresponding node and set `MASTER_ADDR`
+to the address of node zero. Both are required for multi-node runs.
+Keep all other settings and the shared output directory identical.
+
+```bash
+export NNODES=2 NPUS_PER_NODE=16 SP_SIZE=1 EP_SIZE=32
+export NODE_RANK="${NODE_RANK:?Set this node index}" MASTER_ADDR="${MASTER_ADDR:?Set node zero address}"
+export MASTER_PORT=29500 SEQ_LEN=4096 MAX_STEPS=2
+export BATCH_SIZE=1 GRADIENT_ACCUMULATION_STEPS=2 LEARNING_RATE=1e-6
+export SAVE_STEPS=1
+```
+
+The shell wrappers accept only `--print-command` or no arguments.
+Set `TT_CONFIG` to replace the shared YAML. Its only top-level key is
+`engine_config`. The launchers set SP and EP explicitly (both default to
+1), disable MTP and DSpark, and request full-parameter BF16 SFT with
+non-reentrant activation checkpointing. Size resources separately for
+the 40-layer checkpoint. The examples write checkpoints and a final
+export, so reserve space before starting.
+
+Use the same HF model directory on every rank. In a private copy of
+`config.json`, set `text_config.engram_host_offload=true` for frozen Host
+Engram and `train_engram=false`. Keep offload disabled for models without
+Engram and for the device reference. Set `indexer_kl_loss_coeff` to the
+training coefficient (zero for Native). The launchers reject legacy
+environment overrides so a stale setting cannot silently change a run.
+
+### Text SFT with ms-swift
+
+Use JSONL with a `messages` column, one conversation per line.
+
+```json
+{"messages":[{"role":"system","content":"Answer briefly."},{"role":"user","content":"2+2?"},{"role":"assistant","content":"4"}]}
+```
+
+```bash
+export DATASET=/data/train.jsonl OUTPUT_DIR=/output/v41-swift
+bash scripts/runs/deepseek_v41/swift_text_sft.sh --print-command
+bash scripts/runs/deepseek_v41/swift_text_sft.sh
+```
+
+The [Swift launcher](../../../scripts/runs/deepseek_v41/swift_text_sft.sh)
+calls [run_swift.py](../../../scripts/runs/run_swift.py) with
+`--model_type turbo_deepseek_v41` and padding-free packing.
+
+### Text SFT with LLaMA-Factory
+
+Register the same JSONL as `v41_chat` in `DATASET_DIR/dataset_info.json`.
+
+```json
+{
+  "v41_chat": {
+    "file_name": "train.jsonl",
+    "formatting": "sharegpt",
+    "columns": {"messages": "messages"},
+    "tags": {"role_tag": "role", "content_tag": "content", "user_tag": "user", "assistant_tag": "assistant", "system_tag": "system"}
+  }
+}
+```
+
+```bash
+export DATASET_DIR=/data DATASET=v41_chat OUTPUT_DIR=/output/v41-lf
+bash scripts/runs/deepseek_v41/lf_text_sft.sh --print-command
+bash scripts/runs/deepseek_v41/lf_text_sft.sh
+```
+
+The [LF launcher](../../../scripts/runs/deepseek_v41/lf_text_sft.sh) uses
+[run_lf.py](../../../scripts/runs/run_lf.py) with neat packing. Keep
+`--pure_bf16 true` so LF full tuning leaves the Engine's parameter dtypes
+intact. Otherwise LF 0.9.5 upcasts even the frozen BF16 host table.
+The LF gradient checkpointing request must match the Engine configuration.
+
+### Checkpoint and resume
+
+Keep `MODEL` pointing to the source HF checkpoint. To resume, set
+`RESUME_FROM_CHECKPOINT` to a complete native Trainer checkpoint such as
+`/output/v41-swift/checkpoint-1` and run the **same** launcher with
+`MAX_STEPS` set to the total target. The launcher reads the saved Host
+layout and KL coefficient before model construction. Trainable table
+checkpoints and conflicting Host or KL settings fail before launch. Unset the resume variable for a new run.
+
+For frozen Host tables the launchers compare the saved token map digest
+with the tokenizer in `MODEL`. A mismatch stops the launch. Older checkpoints
+without a recognized digest issue a warning. Use the original tokenizer for
+these checkpoints and when calling Engine resume directly.
+
+Periodic saves include model and optimizer DCP plus scheduler state. The
+example exports HF weights at the final Swift checkpoint under
+`checkpoint-<step>/huggingface/`, or under `OUTPUT_DIR/huggingface/` for
+LF. LF's `save_strategy=no` suppresses periodic saves only. The historical
+six-layer no-export trial skipped the final export separately.
+
+### Output Head and Loss
+
+The output head and final RMSNorm follow the default FSDP2 policy.
+In BF16 training, regular and chunked CE both project BF16 hidden states
+with BF16 head weights and compute cross-entropy in FP32. The Engine
+keeps the head parameter, its gradient and AdamW moments sharded in FP32.
+The mHC parameters and delayed mixing coefficients remain FP32.
+
+For chunked CE, copy the shared YAML, add `loss_chunk` under
+`engine_config` and point `TT_CONFIG` to the copy. For example, this
+configuration runs a Native baseline with chunked CE.
+
+```yaml
+engine_config:
+  backend: fsdp2
+  mixed_precision: bf16
+  ops:
+    policy: native
+  loss_chunk:
+    enabled: true
+  activation_checkpointing:
+    enabled: true
+    use_reentrant: false
+  checkpoint:
+    hf_export: final
+```
+
+```bash
+export TT_CONFIG=/path/to/native_chunked.yaml SP_SIZE=1
+```
+
+Use `engine_config.ops.policy: auto` for NPU fusions. Set
+`engine_config.loss_chunk.enabled` to `false` for regular CE. The
+equivalent flags `--tt_enable_chunk_loss true` and `--tt_op_policy native`
+are for the underlying Python entry points. Qualify each CE path separately.
+
+### CSA2 Compressor Selection
+
+Check the `compressor` row in the TorchTurbo dispatcher log. With the
+built-in CANN provider it lists `cann_compressor` under `Implementation`.
+The log shows availability. To verify execution, run a supported BF16
+packed sample with at least one complete compression block and check
+the device trace. An empty block set takes the Torch fallback.
+
+Under BF16 FSDP2, both routes receive the same BF16 projection weights
+from the forward pass. The Torch Compressor converts
+those weights and activations to FP32 for its projection and pooling.
+AdamW continues to update the sharded FP32 parameters.
+
+Historical six-layer replays (production tree shared by `ac97437` and `afb2b6e`) with identical effective BF16 weights, inputs,
+and upstream gradients passed the 1% relative L2 limit against independent
+Torch in six initial-weight and six controlled AdamW-update cases. The
+maximum post-update error was 0.2880%. The `70f2416` repository operator tests
+measured a maximum of 0.2861% in four CANN kernel cases. Earlier replays
+with unrounded Native FP32 weights exceeded 1%. Long-run SFT convergence
+remains unverified.
+
+To use the Torch Compressor with the other AUTO-selected fusions, set
+the following on every node before running the same command.
+
+```bash
+export TORCH_TURBO_DISABLE_V41_FUSED_COMPRESSOR=1
+```
+
+Keep Indexer KL and the parallel configuration unchanged for a Compressor
+comparison. This fallback can still use fused RMSNorm. The independent
+Torch precision reference uses ordinary Torch operations for both
+compression and normalization.
+
+Use SP1 and `text_config.indexer_kl_loss_coeff: 0` with NATIVE or CUSTOM.
+CUSTOM requires a matching provider for each operation, including
+`gated_activation` for routed experts. The model does not pin a Torch
+implementation over a user override.
+With BF16 and AUTO on NPU, `on_parallelized` checks local model constraints
+and kernel availability after module replacement. The dispatcher selects
+providers by priority or `ops.overrides`. CSA2 calls `ops.compressor` for
+pooling, then `ops.rms_norm`. When RMSNorm resolves to Native, the model
+keeps native RMSNorm and Compressor to preserve the BF16 output boundary.
+
+Use identical providers, overrides, precision and fusion settings on all
+ranks. Verify the enabled operations and selected implementations across
+ranks before training. Each rank selects locally, with no negotiated
+fallback. Inconsistent Indexer paths can issue different SP collectives.
+A Native Indexer fallback can require substantial memory for long sequences.
+
+### Indexer KL and Full-Checkpoint Verification
+
+Set a positive `text_config.indexer_kl_loss_coeff` only with the packed
+sparse attention and Lightning Indexer fusions enabled. The CANN
+`sparse_lightning_indexer_kl_loss_grad` and
+`sparse_lightning_indexer_kl_loss_grad_metadata` entry points are required.
+The startup check reports a missing dependency to all ranks.
+
+Local pytest checks cover the Indexer KL math and startup failure propagation
+with CPU/Gloo. The separate four-rank Engine/LLaMA-Factory driver,
+`test_indexer_kl_engine.py`, requires NPU/HCCL and remains to be run on this
+candidate.
+
+## Validation scope
+
+Before the node-shared table migration, both launchers were exercised on
+a synthetic three-layer CPU/Gloo fixture with frozen Host Engram. Each
+finished two updates and resumed from step one with identical final
+model and optimizer tensors, scheduler
+state and HF exports within that framework. The checkpoint tokenizer and
+reference chat encoder were checked separately on one- and two-turn
+examples with and without a system message. These checks do not establish
+cross-framework training equivalence or NPU performance.
+
+Historical runs on `043b61d` include 40-layer 64K SFT with SP16/EP64 on
+256 NPUs. The reorganized code and new launchers still need their own NPU
+validation.
+
+## Implementation map
+
+Model files are in [deepseek_v41](../../../src/torchturbo/models/deepseek_v41).
+NPU providers are in [ops/providers/npu](../../../src/torchturbo/ops/providers/npu).
+
+| Commit | Responsibility | Entry points |
+| --- | --- | --- |
+| M01 | Native model, HF conversion, standard FSDP2 and EP | `modeling_deepseek_v41.py`, `model.py`, `parallel_plan.py`, `mfu.py` |
+| M02–M03 | RMSNorm, SwiGLU and mHC | `npu.py` selection, `mhc_pre_sinkhorn_premix.py`, `mhc_post.py` |
+| M04–M05 | CANN CSA2, sparse MLA and Lightning Indexer | `npu.py` packing, `cann_compressor.py`, `sparse_flash_mla.py`, `lightning_indexer_v2.py`, `sparse_lightning_indexer.py` |
+| M06 | Packed and SP training | `packed_metadata.py`, `install_sequence_parallel()` |
+| M07 | Indexer KL | `model.py` startup, `modeling_deepseek_v41.py` target, `sparse_lightning_indexer_kl_loss_grad.py` backward |
+| M08 | Frozen node-shared Host Engram | `engram.py`, `model.py` |
+| M10–M11 | Swift and LF | `swift_template.py`, `lf_template.py`, [launchers](../../../scripts/runs/deepseek_v41) |
+| M12 | Training and validation guide | This document |
