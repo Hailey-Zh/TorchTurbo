@@ -81,6 +81,13 @@ def _validate_sft_config(text: DeepseekV41TextConfig, engine_config: EngineConfi
     )
 
 
+def supervised_queries(labels: torch.Tensor, segments: torch.Tensor) -> torch.Tensor:
+    """Apply next-token supervision without crossing packed sample boundaries."""
+    current, following = segments[:, :-1], segments[:, 1:]
+    supervised = (current == following) & (following > 0) & (labels[:, 1:] != -100)
+    return torch.nn.functional.pad(supervised, (0, 1), value=False)
+
+
 class DeepseekV41WeightConverter(BaseWeightConverter):
     """Map TorchTurbo expert and router names to the flat HF checkpoint."""
 
@@ -153,8 +160,8 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
                 raise ValueError("DeepSeek V4.1 requires the same decoder compress_ratios on all ranks.")
             if host_layout != reference_host:
                 raise ValueError("DeepSeek V4.1 requires the same Host Engram layout on all ranks.")
-            if text.indexer_kl_loss_coeff:
-                raise NotImplementedError("Indexer KL requires the KL training kernels.")
+            if text.indexer_kl_loss_coeff and not use_npu_fusions:
+                raise ValueError("Indexer KL requires the fused sparse attention and Lightning Indexer path.")
             if sp_size != 1 and not use_npu_fusions:
                 raise NotImplementedError("DeepSeek V4.1 Native training requires SP=1.")
 
@@ -221,18 +228,32 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         with suppress(ValueError, RuntimeError):
             npu.check_mla_config(text)
             sparse_attention = dispatcher.get_impl("sparse_flash_mla").op_spec().kind is OpImplKind.CUSTOM
+        indexer = False
+        if sparse_attention and any(
+            layer.attn.indexer is not None and layer.attn.compress_ratio > 0 for layer in self.layers
+        ):
+            try:
+                npu.check_indexer_kernels(text)
+                indexer = True
+            except (ValueError, RuntimeError) as exc:
+                if not text.indexer_kl_loss_coeff:
+                    logger.warning_rank0("Native Indexer may use substantial memory for long sequences: %s", exc)
+
+        if text.indexer_kl_loss_coeff:
+            def check_kl_dependencies():
+                if not indexer:
+                    raise ValueError("Indexer KL requires the fused sparse attention and Lightning Indexer path.")
+                npu.check_indexer_kl_config(text)
+                dispatcher.get_impl("sli_kl_loss_grad_metadata")
+                dispatcher.get_impl("sli_kl_loss")
+
+            collective_check(check_kl_dependencies)
+
         if not sparse_attention:
             if sp["sp_size"] > 1:
                 raise NotImplementedError("DeepSeek V4.1 sequence parallelism requires fused sparse attention.")
             return
 
-        indexer = False
-        if any(layer.attn.indexer is not None and layer.attn.compress_ratio > 0 for layer in self.layers):
-            try:
-                npu.check_indexer_kernels(text)
-                indexer = True
-            except (ValueError, RuntimeError) as exc:
-                logger.warning_rank0("Native Indexer may use substantial memory for long sequences: %s", exc)
         npu.install_sequence_parallel(self, sp, use_fused_indexer=indexer, fused_rms_norm=rms_norm)
 
     def on_materialized(self) -> None:
@@ -264,9 +285,19 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
 
     def get_sequence_parallel_input_slicing_spec(self) -> SequenceParallelInputSlicingSpec:
         """Keep boundary metadata global and slice aligned token inputs."""
+        from ..modules.attention.ulysses import SequencePadding
+
         spec = super().get_sequence_parallel_input_slicing_spec()
         sliced_inputs = (*spec.sliced_inputs, ("inputs_embeds", 1))
-        return replace(spec, sliced_inputs=sliced_inputs)
+        padded_inputs = spec.padded_inputs
+        if self.config.text_config.indexer_kl_loss_coeff:
+            sliced_inputs = (*sliced_inputs, ("sft_kl_supervised", -1))
+            padded_inputs = (*padded_inputs, ("sft_kl_supervised", SequencePadding.ZERO))
+        return replace(
+            spec,
+            sliced_inputs=sliced_inputs,
+            padded_inputs=padded_inputs,
+        )
 
     def on_prepare_inputs(
         self,
@@ -311,4 +342,8 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         labels = prepared.get("labels")
         if labels is not None and labels.shape != input_ids.shape:
             raise ValueError("Packed labels must align with input_ids.")
+        if self.config.text_config.indexer_kl_loss_coeff:
+            if labels is None:
+                raise ValueError("Indexer KL requires packed SFT labels.")
+            prepared["sft_kl_supervised"] = supervised_queries(labels, segments)
         return prepared

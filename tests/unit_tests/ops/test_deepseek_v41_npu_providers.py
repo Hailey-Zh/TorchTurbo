@@ -160,3 +160,36 @@ def test_compressor_packed_pages_casts_and_norm(vendor, monkeypatch):
     assert x.grad[:, 5].count_nonzero() == 0
     for weight in (model.wkv.weight, model.wgate.weight, model.norm.weight):
         assert weight.grad.dtype == torch.float32
+
+
+def test_kl_paired_slots_sum_and_upstream_gradient(vendor, monkeypatch):
+    metadata = torch.tensor([42])
+
+    def make_metadata(*dims, **kwargs):
+        assert dims == (2, 1, 4)
+        assert kwargs["batch_size"] == 1 and kwargs["topk"] == 3
+        assert kwargs["max_seqlen_q"] == kwargs["max_seqlen_k"] == 2
+        return metadata
+
+    def grad(q, k, w, indices, target, **kwargs):
+        assert kwargs["metadata"] is metadata and kwargs["cmp_ratio"] == 1
+        assert indices.tolist() == [[[1, 0, -1]], [[0, -1, -1]]]
+        assert target.tolist() == [[[0.75, 0.25, 0]], [[1, 0, 0]]]
+        prob = torch.tensor([[[0.5, 0.5, math.nan]], [[0.5, math.nan, math.nan]]])
+        return q, k * 2, w * 3, prob
+
+    vendor.sparse_lightning_indexer_kl_loss_grad_metadata = make_metadata
+    vendor.sparse_lightning_indexer_kl_loss_grad = grad
+    _dispatch(monkeypatch, "sli_kl_loss_grad_metadata", "sli_kl_loss")
+    inputs = [torch.ones(shape, requires_grad=True) for shape in ((2, 2, 4), (2, 1, 4), (2, 2))]
+    target = torch.tensor([[[0, 0.75, 0.25]], [[0, 1, 0]]], requires_grad=True)
+    cu = torch.tensor([0, 2], dtype=torch.int32)
+    loss = npu.indexer_kl_sum(
+        *inputs, torch.tensor([[[-1, 1, 0]], [[-1, 0, -1]]]), target,
+        query_cu=cu, key_cu=cu, key_residual=None, ratio=1, max_query=2, max_key=2,
+    )
+    assert loss.item() == pytest.approx(0.75 * math.log(1.5) + 0.25 * math.log(0.5) + math.log(2))
+    (loss * 0.25).backward()
+    assert target.grad is None
+    for i, tensor in enumerate(inputs, 1):
+        torch.testing.assert_close(tensor.grad, tensor.detach() * (i * 0.25), rtol=0, atol=0)

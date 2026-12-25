@@ -343,6 +343,100 @@ def compress_csa2(
     return ops.rms_norm(latent, self.norm.weight.float().contiguous(), self.norm.variance_epsilon).unsqueeze(0)
 
 
+def check_indexer_kl_config(config: DeepseekV41TextConfig) -> None:
+    if config.index_head_dim != 128 or config.index_topk not in (512, 1024, 2048, 4096, 8192):
+        raise ValueError("Fused Indexer KL requires index_head_dim=128 and top-k in {512,1024,2048,4096,8192}.")
+    ratios = config.compress_ratios
+    index_layers = set(config.index_source_layer_ids)
+    if not index_layers or any(not 0 <= layer < len(ratios) for layer in index_layers):
+        raise ValueError("Indexer KL requires valid compressed index source layers.")
+    key_ratio = 0
+    for layer, ratio in enumerate(ratios):
+        if layer in config.kv_source_layer_ids:
+            key_ratio = ratio if layer in index_layers else 0
+        if layer in index_layers and (ratio <= 0 or ratio != key_ratio):
+            raise ValueError(f"Indexer KL layer {layer} requires an Indexer key source with ratio {ratio}.")
+
+
+def indexer_kl_sum(
+    query: torch.Tensor,
+    key: torch.Tensor,
+    weights: torch.Tensor,
+    selected: torch.Tensor,
+    target: torch.Tensor,
+    *,
+    query_cu: torch.Tensor,
+    key_cu: torch.Tensor,
+    key_residual: torch.Tensor | None,
+    ratio: int,
+    max_query: int,
+    max_key: int,
+) -> torch.Tensor:
+    """Return the KL numerator and keep the target outside the gradient graph."""
+    options = {
+        "cu_seqlens_q": query_cu, "cu_seqlens_k": key_cu,
+        "cmp_residual_k": key_residual, "layout_q": "TND", "layout_k": "TND",
+        "mask_mode": 3, "cmp_ratio": ratio,
+    }
+    metadata = ops.sli_kl_loss_grad_metadata(
+        query.size(1), key.size(1), query.size(-1),
+        batch_size=query_cu.numel() - 1, max_seqlen_q=max_query, max_seqlen_k=max_key,
+        topk=selected.size(-1), **options,
+    )
+    return ops.sli_kl_loss(query, key, weights, selected, target, metadata=metadata, **options)
+
+
+def packed_indexer_kl_sum(
+    query: torch.Tensor,
+    key: torch.Tensor,
+    weights: torch.Tensor,
+    selected: torch.Tensor,
+    targets: torch.Tensor,
+    supervised: torch.Tensor,
+    metadata: PackedAttentionMetadata,
+    *,
+    ratio: int,
+    sp_rank: int,
+) -> torch.Tensor:
+    """Pack only local queries, with each sample's prefix of replicated keys."""
+    sp_size = metadata.segment_ids.size(1) // query.size(1)
+    shard = metadata.query_shard(sp_size, sp_rank)
+    metadata.check_compressed_indices(shard, selected, ratio)
+    sample_bounds = metadata.cu_seqlens.tolist()
+    block_bounds = metadata.compressed_kv(ratio)[0].tolist()
+    start = shard.token_slice.start
+    queries, keys, weight_parts, slots, probabilities, residuals = [], [], [], [], [], []
+    for sample, (begin, end) in enumerate(zip(sample_bounds[:-1], sample_bounds[1:], strict=True)):
+        left = max(begin, start) - start
+        right = min(end, shard.token_slice.stop) - start
+        if left >= right:
+            continue
+        prefix = start + right - begin
+        count, residual = divmod(prefix, ratio)
+        if count == 0:
+            continue
+        block_start = block_bounds[sample]
+        segment_slots = selected[0, left:right]
+        queries.append(query[0, left:right])
+        keys.append(key[0, block_start:block_start + count].unsqueeze(1))
+        weight_parts.append(weights[0, left:right])
+        slots.append(torch.where(segment_slots >= 0, segment_slots - block_start, -1).int().unsqueeze(1))
+        probabilities.append((targets[0, left:right] * supervised[0, left:right, None]).unsqueeze(1))
+        residuals.append(residual)
+    if not queries:
+        return query.reshape(-1)[:0].float().sum() + key.reshape(-1)[:0].sum() + weights.reshape(-1)[:0].sum()
+    lengths_q = [item.size(0) for item in queries]
+    lengths_k = [item.size(0) for item in keys]
+    query_cu = query.new_tensor([0, *lengths_q], dtype=torch.int32).cumsum(0, dtype=torch.int32)
+    key_cu = query.new_tensor([0, *lengths_k], dtype=torch.int32).cumsum(0, dtype=torch.int32)
+    return indexer_kl_sum(
+        torch.cat(queries).to(torch.bfloat16), torch.cat(keys).to(torch.bfloat16), torch.cat(weight_parts).float(),
+        torch.cat(slots), torch.cat(probabilities), query_cu=query_cu, key_cu=key_cu,
+        key_residual=query.new_tensor(residuals, dtype=torch.int32) if ratio > 1 else None,
+        ratio=ratio, max_query=max(lengths_q), max_key=max(lengths_k),
+    )
+
+
 def install_sequence_parallel(
     model: nn.Module, settings: dict[str, Any], *, use_fused_indexer: bool, fused_rms_norm: bool,
 ) -> None:

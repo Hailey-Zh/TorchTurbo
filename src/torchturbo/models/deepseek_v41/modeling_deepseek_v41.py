@@ -767,6 +767,74 @@ class DeepseekV41PostAttentionOps(nn.Module):
         return wo_b(o.reshape(bsz, seqlen, -1))
 
 
+@torch.no_grad()
+def compressed_attention_target(
+    query: torch.Tensor,
+    original: torch.Tensor,
+    compressed: torch.Tensor,
+    window_slots: torch.Tensor,
+    compressed_slots: torch.Tensor,
+    sinks: torch.Tensor,
+    scale: float,
+) -> torch.Tensor:
+    """Retain the joint attention mass assigned to each selected compressed slot."""
+    # Bound the temporary KV gather even when the full query shard is long.
+    targets = []
+    for start in range(0, query.size(1), 32):
+        stop = start + 32
+        q = query[:, start:stop].float()
+        window = window_slots[:, start:stop]
+        picks = compressed_slots[:, start:stop]
+        window_rows = _select_kv_rows(original, window.clamp_min(0).long()).float()
+        compressed_rows = _select_kv_rows(compressed, picks.clamp_min(0).long()).float()
+        window_logits = (q @ window_rows.transpose(-1, -2)) * scale
+        compressed_logits = (q @ compressed_rows.transpose(-1, -2)) * scale
+        window_logits = window_logits.masked_fill(window.unsqueeze(2) < 0, -torch.inf)
+        compressed_logits = compressed_logits.masked_fill(picks.unsqueeze(2) < 0, -torch.inf)
+        sink = sinks.float().view(1, 1, -1, 1).expand(q.size(0), q.size(1), -1, -1)
+        joint = torch.cat((window_logits, sink, compressed_logits), dim=-1).softmax(-1)
+        targets.append(joint[..., -picks.size(-1):].mean(dim=2))
+    return torch.cat(targets, dim=1)
+
+
+def layer_indexer_kl_sum(
+    attention: "DeepseekV41Attention",
+    hidden_states: torch.Tensor,
+    position_ids: torch.Tensor,
+    attention_query: torch.Tensor,
+    original: torch.Tensor,
+    compressed: torch.Tensor | None,
+    window_slots: torch.Tensor,
+    selected: torch.Tensor | None,
+    key: torch.Tensor | None,
+    metadata: packed.PackedAttentionMetadata,
+    supervised: torch.Tensor,
+) -> torch.Tensor | None:
+    indexer = attention.indexer
+    if indexer is None:
+        return None
+    if key is None or compressed is None or selected is None or selected.size(-1) == 0:
+        # A different DP replica may use these parameters in the same step.
+        return sum(parameter.reshape(-1)[:0].float().sum() for parameter in indexer.parameters())
+    # Main attention supplies the detached target. Only the Indexer
+    # projections, including the source key projection, receive the KL gradient.
+    with torch.no_grad():
+        normalized = attention.q_norm(attention.wq_a(hidden_states))
+    query, weights = indexer.project_queries(
+        hidden_states.detach(), normalized, attention.inv_freq_yarn, position_ids,
+    )
+    target = compressed_attention_target(
+        attention_query, original, compressed, window_slots, selected,
+        attention.attn_sink, attention.inner_attention_ops.softmax_scale,
+    )
+    from .npu import packed_indexer_kl_sum
+
+    return packed_indexer_kl_sum(
+        query, key, weights, selected, target, supervised, metadata,
+        ratio=attention.compress_ratio, sp_rank=attention.sequence_parallel.rank,
+    )
+
+
 class DeepseekV41Attention(nn.Module):
     """Latent attention with sliding window plus CSA2 compressed KV.
 
@@ -852,6 +920,7 @@ class DeepseekV41Attention(nn.Module):
         candidates: Optional[torch.Tensor],
         metadata: packed.PackedAttentionMetadata,
         position_ids: torch.LongTensor = None,
+        sft_kl_supervised: Optional[torch.Tensor] = None,
         **kwargs,
     ):
         bsz, seqlen, _ = hidden_states.size()
@@ -887,6 +956,7 @@ class DeepseekV41Attention(nn.Module):
             # Shared slots persist across the decoder stack. SWA layers only
             # consume original KV, even after a preceding CSA source.
             kv_compress = used_topk = None
+        auxiliary_sum = None
         if self.sequence_parallel is None:
             o = self.inner_attention_ops(q, kv, window_topk, kv_compress, used_topk, self.attn_sink)
         else:
@@ -896,6 +966,11 @@ class DeepseekV41Attention(nn.Module):
                 q, kv, kv_compress, used_topk, self.attn_sink, self.inner_attention_ops.softmax_scale,
                 self.compress_ratio, metadata, self.sequence_parallel.rank,
             )
+            if sft_kl_supervised is not None:
+                auxiliary_sum = layer_indexer_kl_sum(
+                    self, hidden_states, position_ids, q, kv, kv_compress, window_topk,
+                    used_topk, index_k, metadata, sft_kl_supervised,
+                )
 
         inv_freq = self.inv_freq_yarn if self.compress_ratio > 0 else self.inv_freq_plain
         attn_output = self.post_attention_ops(
@@ -908,6 +983,8 @@ class DeepseekV41Attention(nn.Module):
             self.wo_a,
             self.wo_b,
         )
+        if sft_kl_supervised is not None:
+            return attn_output, new_topk, auxiliary_sum
         return attn_output, new_topk
 
     def init_weights(self, init_std: float):
@@ -1152,6 +1229,7 @@ class DeepseekV41DecoderLayer(nn.Module):
         shared: SharedAttentionState,
         metadata: packed.PackedAttentionMetadata,
         position_ids: Optional[torch.LongTensor] = None,
+        sft_kl_supervised: Optional[torch.Tensor] = None,
         **kwargs,
     ):
         """Run the sublayers on the stream after this layer's Engram."""
@@ -1167,12 +1245,14 @@ class DeepseekV41DecoderLayer(nn.Module):
             self.hc_attn_base, pre_mix,
         )
         hidden_states = self.attn_norm(hidden_states)
-        attn_output, new_topk = self.attn(
+        attention = self.attn(
             hidden_states,
             *shared,
             metadata,
             position_ids,
+            sft_kl_supervised,
         )
+        attn_output, new_topk = attention[:2]
         if new_topk is not None:
             shared = shared._replace(topk_idxs=new_topk)
         hidden_states = self.hc_post(attn_output, residual, attn_post, attn_comb)
@@ -1189,6 +1269,8 @@ class DeepseekV41DecoderLayer(nn.Module):
         if isinstance(hidden_states, tuple):
             hidden_states = hidden_states[0]
         hidden_states = self.hc_post(hidden_states, residual, ffn_post, ffn_comb)
+        if sft_kl_supervised is not None:
+            return hidden_states, ffn_pre, shared, attention[2]
         return hidden_states, ffn_pre, shared
 
     def init_weights(self, init_std: float):
@@ -1406,7 +1488,7 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
 
     def _freeze_fixed_parameters(self) -> None:
         for module in self.modules():
-            if isinstance(module, DeepseekV41Indexer):
+            if isinstance(module, DeepseekV41Indexer) and not self.config.text_config.indexer_kl_loss_coeff:
                 module.requires_grad_(False)
             elif isinstance(module, DeepseekV41Engram):
                 module.embed.weight.requires_grad_(False)
@@ -1462,6 +1544,7 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         output_attentions: Optional[bool] = None,
         output_hidden_states: Optional[bool] = None,
         return_dict: Optional[bool] = None,
+        sft_kl_supervised: Optional[torch.Tensor] = None,
         cu_seq_lens_q: torch.Tensor | None = None,
         **kwargs: Any,
     ) -> CausalLMOutputWithPast | tuple:
@@ -1472,6 +1555,13 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         output_hidden_states = (
             output_hidden_states if output_hidden_states is not None else False
         )
+        kl_coeff = self.config.text_config.indexer_kl_loss_coeff
+        if kl_coeff and self.training:
+            if self.sequence_parallel is None or sft_kl_supervised is None or not return_dict:
+                raise ValueError("Indexer KL training requires the packed Engine SFT input and dict output.")
+        else:
+            sft_kl_supervised = None
+
         if use_cache or past_key_values is not None or output_attentions:
             raise NotImplementedError(
                 "DeepSeek V4.1 Native training does not support KV cache or attention outputs."
@@ -1527,6 +1617,7 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
 
         all_hidden_states = () if output_hidden_states else None
         shared = SharedAttentionState()
+        auxiliary_terms = []
 
         for decoder_layer in self.layers:
             if output_hidden_states:
@@ -1537,22 +1628,27 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
                 hidden_states = decoder_layer.engram(hidden_states, hash_ids)
 
             if self.gradient_checkpointing and self.training:
-                hidden_states, pre_mix, shared = self._gradient_checkpointing_func(
+                layer_outputs = self._gradient_checkpointing_func(
                     decoder_layer.__call__,
                     hidden_states,
                     pre_mix,
                     shared,
                     metadata,
                     position_ids,
+                    sft_kl_supervised,
                 )
             else:
-                hidden_states, pre_mix, shared = decoder_layer(
+                layer_outputs = decoder_layer(
                     hidden_states,
                     pre_mix,
                     shared,
                     metadata=metadata,
                     position_ids=position_ids,
+                    sft_kl_supervised=sft_kl_supervised,
                 )
+            hidden_states, pre_mix, shared = layer_outputs[:3]
+            if sft_kl_supervised is not None and layer_outputs[3] is not None:
+                auxiliary_terms.append(layer_outputs[3])
 
         # Collapse the streams with the last layer's delayed FFN pre-mix.
         hidden_states = collapse_hc(hidden_states, pre_mix)
@@ -1586,4 +1682,12 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
             hidden_states=all_hidden_states,
             attentions=None,
         )
+        if auxiliary_terms:
+            auxiliary_sum = torch.stack(auxiliary_terms).sum() * kl_coeff
+            if self.sequence_parallel.size > 1:
+                # Match the differentiable SP sum used for the main token loss.
+                auxiliary_sum = torch.distributed.nn.all_reduce(
+                    auxiliary_sum, op=torch.distributed.ReduceOp.SUM, group=self.sequence_parallel.group,
+                )
+            outputs.auxiliary_loss_sum = auxiliary_sum
         return outputs
