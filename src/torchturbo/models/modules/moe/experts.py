@@ -214,9 +214,9 @@ class GroupedMLP(torch.nn.Module):
     def activation_func_with_probs(
         self, hidden_states: torch.Tensor, probs: torch.Tensor,
     ) -> torch.Tensor:
-        """Weight activated expert features before FC2, retaining probability precision."""
-        hidden_states = self.activation_func(hidden_states)
-        return (hidden_states * probs).to(hidden_states.dtype)
+        """Apply routing weights before casting the activation back to the FC1 output dtype."""
+        activated = self.activation_func(hidden_states)
+        return (activated * probs).to(hidden_states.dtype)
 
     def bind_virtual_experts(self, load_balancer: "VirtualExpertLoadBalancer") -> None:
         """Use the packed native weight and the shared replica slots for each projection."""
