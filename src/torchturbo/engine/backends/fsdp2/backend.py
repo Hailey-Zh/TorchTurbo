@@ -2075,6 +2075,13 @@ class FSDP2Backend(BaseBackend):
             component_losses = component_losses.clone()
             dist.all_reduce(component_losses, op=dist.ReduceOp.SUM, group=sp_group)
 
+        auxiliary_sum = getattr(outputs, "auxiliary_loss_sum", None)
+        if auxiliary_sum is not None:
+            if not isinstance(auxiliary_sum, torch.Tensor) or auxiliary_sum.ndim != 0:
+                raise ValueError("auxiliary_loss_sum must be a scalar tensor")
+            total_loss = total_loss + auxiliary_sum / normalizers[0]
+            outputs.auxiliary_loss_sum = None
+
         return total_loss, tuple(component_losses.unbind())
 
     def compute_diffusion_loss(self, model, inputs, ga: int = 1, return_outputs: bool = False, **kwargs):
