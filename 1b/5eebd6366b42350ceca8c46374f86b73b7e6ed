@@ -1,0 +1,18 @@
+docs/runs/README_NPU.md
+  h_87520745a92e35 41,277
+docs/runs/deepseek_v41/README_NPU.md
+  h_87520745a92e35 1-295
+tests/unit_tests/models/deepseek_v41/test_fused_policy.py
+  h_87520745a92e35 245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "1b5eebd6366b42350ceca8c46374f86b73b7e6ed",
+  "prompts": {},
+  "humans": {
+    "h_87520745a92e35": {
+      "author": "hailey-zhao <zhaohongyii@163.com>"
+    }
+  }
+}
