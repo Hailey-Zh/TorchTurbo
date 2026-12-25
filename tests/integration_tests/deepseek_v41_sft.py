@@ -52,7 +52,7 @@ def dataset(tmp_path_factory):
     return root
 
 
-@pytest.mark.parametrize("framework", ["lf"])
+@pytest.mark.parametrize("framework", ["lf", "swift"])
 @pytest.mark.parametrize("ga", [1, 2])
 def test_distributed_token_count(dataset, tmp_path, framework, ga):
     launcher = Path(__file__).parents[2] / "scripts/runs/deepseek_v41" / f"{framework}_text_sft.sh"
