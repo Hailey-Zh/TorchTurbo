@@ -12,10 +12,13 @@ from transformers import AutoModelForCausalLM
 
 from ...engine.checkpoint.distributed import collective_check, rank_zero_call
 from ...engine.config import EngineConfig
+from ...engine.backends.fsdp2.config import CPUOffloadMode
 from ...engine.metrics.flops import BaseModelFlops
 from ...logging import get_logger
 from ...parallel import FSDPParallelPlan
+from ...runtime import get_device_runtime
 from ..base import TurboModel
+from ..modules.cpu_resident import NodeSharedCPUResidentParameter
 from ..registry import register_model
 from ..weight_converter import BaseWeightConverter
 from .configuration_deepseek_v41 import DeepseekV41Config, DeepseekV41TextConfig
@@ -58,7 +61,11 @@ def _validate_sft_config(text: DeepseekV41TextConfig, engine_config: EngineConfi
             f"Received {moe}."
         )
     if text.engram_host_offload:
-        raise NotImplementedError("Host Engram requires node-shared tables.")
+        if not text.engram_layer_ids:
+            raise ValueError("engram_host_offload requires configured Engram layers.")
+        offload = engine_config.backend_config.cpu_offload
+        if offload.enabled and offload.mode is CPUOffloadMode.FULL:
+            raise ValueError("Frozen Host Engram is incompatible with full FSDP CPU offload.")
     logger.info_rank0(
         "DeepSeek V4.1 engram_host_offload=%s train_engram=%s indexer_kl_loss_coeff=%s",
         text.engram_host_offload, text.train_engram, text.indexer_kl_loss_coeff,
@@ -74,6 +81,11 @@ class DeepseekV41WeightConverter(BaseWeightConverter):
         super().__init__(model, parallel_context, model_path)
         # BaseWeightConverter reads expert dimensions directly from self.config.
         self.config = model.config.text_config
+        if self.config.engram_host_offload:
+            for layer_id in self.config.engram_layer_ids:
+                name = f"layers.{layer_id}.engram.embed.weight"
+                if self.get_default_hf_dtype(name) != torch.bfloat16:
+                    raise ValueError(f"Frozen Engram {name} requires a BF16 checkpoint tensor.")
 
     def get_expert_gate_name(self) -> str:
         return "w1"
@@ -95,6 +107,15 @@ class DeepseekV41WeightConverter(BaseWeightConverter):
     "deepseek_v41", config_cls=DeepseekV41Config, auto_class=AutoModelForCausalLM
 )
 class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
+    def __init__(self, config: DeepseekV41Config) -> None:
+        super().__init__(config)
+        if config.text_config.engram_host_offload:
+            for layer_id in config.text_config.engram_layer_ids:
+                engram = self.layers[layer_id].engram
+                engram.embed.weight = NodeSharedCPUResidentParameter(
+                    engram.embed.weight.detach().bfloat16(), requires_grad=False,
+                )
+
     @classmethod
     @contextmanager
     def init_context(cls, config: DeepseekV41Config, engine_config: EngineConfig) -> Iterator[None]:
@@ -103,8 +124,9 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         # Source checkpoints may append MTP ratios before base init strips MTP.
         if len(text.compress_ratios) != text.num_hidden_layers:
             text.compress_ratios = text.compress_ratios[:text.num_hidden_layers]
-        reference_kl, reference_ratios = rank_zero_call(
-            lambda: (text.indexer_kl_loss_coeff, text.compress_ratios)
+        host_layout = text.engram_layout() if text.engram_host_offload else None
+        reference_kl, reference_host, reference_ratios = rank_zero_call(
+            lambda: (text.indexer_kl_loss_coeff, host_layout, text.compress_ratios)
         )
 
         def check_settings():
@@ -112,6 +134,8 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
                 raise ValueError("DeepSeek V4.1 requires the same indexer_kl_loss_coeff on all ranks.")
             if text.compress_ratios != reference_ratios:
                 raise ValueError("DeepSeek V4.1 requires the same decoder compress_ratios on all ranks.")
+            if host_layout != reference_host:
+                raise ValueError("DeepSeek V4.1 requires the same Host Engram layout on all ranks.")
 
         collective_check(check_settings)
         if text.indexer_kl_loss_coeff:
@@ -134,6 +158,12 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         return get_parallel_plan()
 
     def on_materialized(self) -> None:
+        text = self.config.text_config
+        if text.engram_host_offload:
+            for layer_id in text.engram_layer_ids:
+                if self.layers[layer_id].engram.embed.weight.shard_sizes is None:
+                    raise RuntimeError("Host Engram requires its BF16 source checkpoint rows.")
+            self.engram_hash.build(get_device_runtime().device)
         self._freeze_fixed_parameters()
 
     def get_weight_converter(

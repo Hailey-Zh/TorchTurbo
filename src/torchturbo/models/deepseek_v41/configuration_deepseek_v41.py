@@ -176,6 +176,15 @@ class DeepseekV41TextConfig(PretrainedConfig):
 
         super().__init__(tie_word_embeddings=tie_word_embeddings, **kwargs)
 
+
+    def engram_layout(self) -> tuple:
+        """Describe the frozen table layout and the inputs to its row mapping."""
+        return (
+            self.engram_layer_ids, self.engram_num_embeddings, self.engram_head_dim,
+            self.engram_max_ngram_size, self.engram_n_heads, self.engram_pad_token_id,
+            self.engram_vocab_size, self.engram_compressed_vocab_size, self.vocab_size,
+        )
+
     def validate_sft_settings(self) -> None:
         if not isinstance(self.engram_host_offload, bool) or not isinstance(self.train_engram, bool):
             raise ValueError("engram_host_offload and train_engram must be booleans.")
