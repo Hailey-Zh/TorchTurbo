@@ -39,11 +39,11 @@ def replace_moe(
         layer_number=original_module.layer_idx,
     )
 
-    # Only the rank-agreed fusion plan may replace the native activation.
-    def native_activation(x, limit=text.swiglu_limit):
-        return ops.gated_activation(x.float(), activation_func=F.silu, limit=limit, impl="torch_gated_activation")
+    # Apply the expert probabilities before rounding the FP32 activation for FC2.
+    def fp32_activation(x, limit=text.swiglu_limit):
+        return ops.gated_activation(x.float(), activation_func=F.silu, limit=limit)
 
-    moe.experts.activation_func = native_activation
+    moe.experts.activation_func = fp32_activation
     if original_module.gate.bias_vl is not None:
         moe.router.register_buffer("expert_bias_vl", original_module.gate.bias_vl.detach())
     moe.shared_experts = original_module.shared_experts

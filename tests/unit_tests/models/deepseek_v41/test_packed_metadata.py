@@ -128,3 +128,19 @@ def test_native_sp2_execution_is_still_rejected(config):
     with pytest.raises(NotImplementedError, match="SP=1"):
         with TurboDeepseekV41ForCausalLM.init_context(config, engine):
             pytest.fail("SP2 execution must remain disabled until C06.")
+
+
+@pytest.mark.parametrize("rank,valid", [(0, 2), (2, 1), (3, 0)])
+def test_sp_router_excludes_padding_from_expert_counts(model, monkeypatch, rank, valid):
+    from torchturbo.models.deepseek_v41.parallel_plan import replace_moe
+
+    monkeypatch.setattr(torch.distributed, "get_world_size", lambda group=None: 4 if group == "sp" else 1)
+    monkeypatch.setattr(torch.distributed, "get_rank", lambda group: 0)
+    batch = model.on_prepare_inputs(_batch([5]))
+    padded = ulysses_pad_inputs(batch, model.get_sequence_parallel_input_slicing_spec(), 4)
+    context = {"sp": {"sp_group": "sp", "sp_size": 4, "sp_rank": rank}}
+    runtime = model.get_moe_runtime_inputs(padded, context)
+    layer = replace_moe(model.layers[0].ffn, model.config, {"ep_size": 1, "ep_group": None})
+    logits = torch.zeros(2, model.config.text_config.n_routed_experts)
+    _, routes, _ = layer.router.routing(logits, padding_mask=runtime.padding_mask)
+    torch.testing.assert_close(layer.router.local_tokens_per_expert, routes[:valid].sum(dim=0).float())

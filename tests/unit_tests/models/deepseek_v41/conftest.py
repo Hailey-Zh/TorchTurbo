@@ -63,3 +63,38 @@ def config(model_path):
 def model(config):
     torch.manual_seed(1806)
     return AutoModelForCausalLM.from_config(config)
+
+
+@pytest.fixture
+def npu_dispatcher(monkeypatch):
+    """Use real dispatch and isolated plugins without requiring a device."""
+    import importlib
+
+    from torchturbo.models.deepseek_v41 import model
+    from torchturbo.ops import OpBinding, OpDispatcher, OpImplKind, OpRegistry, registry
+    from torchturbo.ops.plugins import OpPluginSpec
+    from torchturbo.runtime import TurboDevice
+    from torchturbo.runtime.npu import NpuRuntime
+
+    runtime = NpuRuntime()
+    monkeypatch.setattr(model, "get_device_runtime", lambda: runtime)
+    monkeypatch.delenv("TORCH_TURBO_DISABLE_V41_FUSED_COMPRESSOR", raising=False)
+    OpDispatcher(device_runtime=runtime, registry=registry)
+
+    def configure(targets, overrides=None):
+        local = OpRegistry()
+        for spec in registry.list():
+            if spec.kind is OpImplKind.NATIVE:
+                local.register(spec)
+        bindings = [
+            OpBinding(name, f"test::{name}", target, (TurboDevice.NPU,), priority=200)
+            for name, target in targets.items()
+        ]
+        dispatcher = OpDispatcher(
+            device_runtime=runtime, registry=local, overrides=overrides,
+            plugin_specs=[OpPluginSpec("test", bindings)],
+        )
+        monkeypatch.setattr(importlib.import_module("torchturbo.ops.ops"), "_OPS", dispatcher)
+        return dispatcher
+
+    return configure

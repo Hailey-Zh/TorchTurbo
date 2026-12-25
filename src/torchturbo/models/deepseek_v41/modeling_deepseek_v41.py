@@ -8,17 +8,20 @@ Packed masks use positive sample IDs and zero for padding.
 """
 
 import math
+from dataclasses import dataclass
 from functools import wraps
 from typing import Any, NamedTuple, NoReturn, Optional, Self
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.distributed import ProcessGroup
 from transformers.cache_utils import Cache
 from transformers.generation import GenerationConfig, GenerationMixin
 from transformers.modeling_outputs import CausalLMOutputWithPast
 from transformers.modeling_utils import PreTrainedModel
 
+from ..modules.attention.ulysses import all_gather_sp_with_grad_reduce
 from . import packed_metadata as packed
 from .configuration_deepseek_v41 import DeepseekV41Config
 from .engram import DeepseekV41Engram, NgramHashState
@@ -336,6 +339,20 @@ def select_candidate_blocks_packed(
 # ---------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class SequenceParallelContext:
+    group: ProcessGroup | None
+    size: int
+    rank: int
+
+    def gather(self, rows: torch.Tensor) -> torch.Tensor:
+        return all_gather_sp_with_grad_reduce(rows, dim=1, sp_group=self.group, sp_size=self.size)
+
+    def span(self, local_width: int) -> slice:
+        start = self.rank * local_width
+        return slice(start, start + local_width)
+
+
 def compress_packed_kv(
     kv: torch.Tensor,
     score: torch.Tensor,
@@ -428,6 +445,7 @@ class DeepseekV41Indexer(nn.Module):
 
     def __init__(self, config, compress_ratio: int, owns_k: bool, is_candidate_source: bool):
         super().__init__()
+        self.sequence_parallel = None
         self.compress_ratio = compress_ratio
         self.owns_k = owns_k
         self.is_candidate_source = is_candidate_source
@@ -504,6 +522,10 @@ class DeepseekV41Indexer(nn.Module):
     ):
         local_mask = metadata.segment_ids
         position_ids = metadata.position_ids
+        if self.sequence_parallel is not None and self.sequence_parallel.size > 1:
+            span = self.sequence_parallel.span(q.size(1))
+            local_mask = local_mask[:, span]
+            position_ids = position_ids[:, span]
         block_ids, block_positions = packed.packed_compress_kv_ids_and_positions(
             metadata.segment_ids, self.compress_ratio, metadata.position_ids,
         )
@@ -568,6 +590,7 @@ class DeepseekV41PreAttentionOps(nn.Module):
     def __init__(self, config, layer_idx: int):
         super().__init__()
         self.layer_idx = layer_idx
+        self.sequence_parallel = None
         self.n_heads = config.num_attention_heads
         self.head_dim = config.head_dim
         self.rope_head_dim = config.qk_rope_head_dim
@@ -611,6 +634,9 @@ class DeepseekV41PreAttentionOps(nn.Module):
         kv = _rope_tail(kv, inv_freq, position_ids, rd)
 
         query_start = 0
+        if self.sequence_parallel is not None:
+            kv = self.sequence_parallel.gather(kv)
+            query_start = self.sequence_parallel.span(seqlen).start
         window_topk = get_window_topk_idxs(
             self.window_size, bsz, kv.shape[1], x.device, metadata.segment_ids,
             query_start=query_start, query_end=query_start + seqlen,
@@ -792,6 +818,7 @@ class DeepseekV41Attention(nn.Module):
         self.pre_attention_ops = DeepseekV41PreAttentionOps(config, layer_idx)
         self.inner_attention_ops = DeepseekV41InnerAttentionOps(config, layer_idx)
         self.post_attention_ops = DeepseekV41PostAttentionOps(config)
+        self.sequence_parallel = None
 
         # Lazy rope frequencies: plain (theta, no YaRN) and compress
         # (YaRN + compress theta). Built on first use; None buffers are
@@ -860,7 +887,15 @@ class DeepseekV41Attention(nn.Module):
             # Shared slots persist across the decoder stack. SWA layers only
             # consume original KV, even after a preceding CSA source.
             kv_compress = used_topk = None
-        o = self.inner_attention_ops(q, kv, window_topk, kv_compress, used_topk, self.attn_sink)
+        if self.sequence_parallel is None:
+            o = self.inner_attention_ops(q, kv, window_topk, kv_compress, used_topk, self.attn_sink)
+        else:
+            from .npu import packed_sparse_attention
+
+            o = packed_sparse_attention(
+                q, kv, kv_compress, used_topk, self.attn_sink, self.inner_attention_ops.softmax_scale,
+                self.compress_ratio, metadata, self.sequence_parallel.rank,
+            )
 
         inv_freq = self.inv_freq_yarn if self.compress_ratio > 0 else self.inv_freq_plain
         attn_output = self.post_attention_ops(
@@ -1039,6 +1074,7 @@ class DeepseekV41DecoderLayer(nn.Module):
         self.norm_eps = text_config.rms_norm_eps
         self.hc_mult = text_config.hc_mult
         self.is_kv_source = layer_idx in text_config.kv_source_layer_ids
+        self.sequence_parallel = None
 
         self.attn = DeepseekV41Attention(text_config, layer_idx)
         self.ffn = DeepseekV41MoE(text_config, layer_idx, vision_enabled)
@@ -1079,7 +1115,10 @@ class DeepseekV41DecoderLayer(nn.Module):
         attn = self.attn
         attn._ensure_inv_freq(hidden_states.device)
         x = self.attn_norm(collapse_hc(hidden_states, pre_mix))
-        latent = attn.compressor(x, metadata)
+        global_x = x
+        if self.sequence_parallel is not None and self.sequence_parallel.size > 1:
+            global_x = self.sequence_parallel.gather(x)
+        latent = attn.compressor(global_x, metadata)
 
         if latent.size(1) == 0:
             return SharedAttentionState(latent, candidates=candidates)
@@ -1287,6 +1326,7 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
 
     def __init__(self, config: DeepseekV41Config):
         super().__init__(config)
+        self.sequence_parallel = None
         # LLaMA-Factory reads this metadata even for training without generation.
         self.generation_config = GenerationConfig.from_model_config(config)
         text_config = config.text_config
@@ -1425,7 +1465,7 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
         cu_seq_lens_q: torch.Tensor | None = None,
         **kwargs: Any,
     ) -> CausalLMOutputWithPast | tuple:
-        """Build shared attention metadata from the original packed boundaries."""
+        """Keep packed boundaries global while queries and RoPE positions are SP-local."""
         return_dict = return_dict if return_dict is not None else self.config.return_dict
         use_cache = use_cache if use_cache is not None else self.config.use_cache
         output_attentions = output_attentions if output_attentions is not None else False
@@ -1452,10 +1492,12 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
             inputs_embeds = self.embed(input_ids)
         batch_size, seq_length = inputs_embeds.shape[:2]
 
+        sp = self.sequence_parallel
         if cu_seq_lens_q is not None:
-            metadata = packed.PackedAttentionMetadata.from_boundaries(cu_seq_lens_q, seq_length)
+            width = seq_length * sp.size if sp is not None else seq_length
+            metadata = packed.PackedAttentionMetadata.from_boundaries(cu_seq_lens_q, width)
             if position_ids is None:
-                position_ids = metadata.position_ids
+                position_ids = metadata.position_ids if sp is None else metadata.position_ids[:, sp.span(seq_length)]
         else:
             # Direct HF calls can supply segment IDs without packed SFT boundaries.
             if attention_mask is None:
@@ -1465,13 +1507,19 @@ class DeepseekV41ForCausalLM(DeepseekV41PreTrainedModel):
             if position_ids is None:
                 tokens = torch.arange(seq_length, device=inputs_embeds.device).view(1, -1)
                 position_ids = packed.segment_positions(attention_mask, tokens).masked_fill(attention_mask == 0, 0)
-            metadata = packed.PackedAttentionMetadata(None, attention_mask, position_ids)
+            metadata = (
+                packed.metadata_from_segments(attention_mask) if sp is not None
+                else packed.PackedAttentionMetadata(None, attention_mask, position_ids)
+            )
 
         engram_hashes = None
         if self.engram_hash is not None:
             if input_ids is None:
                 raise ValueError("input_ids is required when the model has engram layers")
-            engram_hashes = self.engram_hash(input_ids, metadata.segment_ids)
+            global_ids = sp.gather(input_ids) if sp is not None else input_ids
+            engram_hashes = self.engram_hash(global_ids, metadata.segment_ids)
+            if sp is not None:
+                engram_hashes = engram_hashes[:, sp.span(seq_length)]
 
         hc_mult = self.config.text_config.hc_mult
         hidden_states = inputs_embeds.unsqueeze(2).repeat(1, 1, hc_mult, 1)

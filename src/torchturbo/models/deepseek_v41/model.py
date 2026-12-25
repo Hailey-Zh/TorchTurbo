@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import replace
+from types import MethodType
 from typing import TYPE_CHECKING, Any, Iterator
 
 import torch
@@ -11,18 +12,26 @@ from torch import nn
 from transformers import AutoModelForCausalLM
 
 from ...engine.checkpoint.distributed import collective_check, rank_zero_call
-from ...engine.config import EngineConfig
+from ...engine.config import EngineConfig, MixedPrecisionPolicy
 from ...engine.backends.fsdp2.config import CPUOffloadMode
 from ...engine.metrics.flops import BaseModelFlops
 from ...logging import get_logger
+from ...ops import OpImplKind, OpPolicy, get_ops
 from ...parallel import FSDPParallelPlan
-from ...runtime import get_device_runtime
+from ...runtime import TurboDevice, get_device_runtime
 from ..base import TurboModel
 from ..modules.cpu_resident import NodeSharedCPUResidentParameter
+from ..modules.moe.experts import GroupedMLP
 from ..registry import register_model
 from ..weight_converter import BaseWeightConverter
 from .configuration_deepseek_v41 import DeepseekV41Config, DeepseekV41TextConfig
-from .modeling_deepseek_v41 import DeepseekV41ForCausalLM
+from .modeling_deepseek_v41 import (
+    DeepseekV41DecoderLayer,
+    DeepseekV41Expert,
+    DeepseekV41ForCausalLM,
+    DeepseekV41RMSNorm,
+    HcPost,
+)
 from .packed_metadata import PackedAttentionMetadata
 from .parallel_plan import get_parallel_plan
 
@@ -125,37 +134,106 @@ class TurboDeepseekV41ForCausalLM(TurboModel, DeepseekV41ForCausalLM):
         if len(text.compress_ratios) != text.num_hidden_layers:
             text.compress_ratios = text.compress_ratios[:text.num_hidden_layers]
         host_layout = text.engram_layout() if text.engram_host_offload else None
-        reference_kl, reference_host, reference_ratios = rank_zero_call(
-            lambda: (text.indexer_kl_loss_coeff, host_layout, text.compress_ratios)
+        sp_size = engine_config.parallel_plan.sp_size if engine_config.parallel_plan is not None else 1
+        use_npu_fusions = (
+            engine_config.ops.policy is OpPolicy.AUTO
+            and engine_config.mixed_precision is MixedPrecisionPolicy.BF16
+            and get_device_runtime().turbo_device is TurboDevice.NPU
+        )
+        reference_kl, reference_host, reference_ratios, reference_sp = rank_zero_call(
+            lambda: (text.indexer_kl_loss_coeff, host_layout, text.compress_ratios, sp_size)
         )
 
         def check_settings():
+            if sp_size != reference_sp:
+                raise ValueError("DeepSeek V4.1 requires the same SP size on all ranks.")
             if text.indexer_kl_loss_coeff != reference_kl:
                 raise ValueError("DeepSeek V4.1 requires the same indexer_kl_loss_coeff on all ranks.")
             if text.compress_ratios != reference_ratios:
                 raise ValueError("DeepSeek V4.1 requires the same decoder compress_ratios on all ranks.")
             if host_layout != reference_host:
                 raise ValueError("DeepSeek V4.1 requires the same Host Engram layout on all ranks.")
+            if text.indexer_kl_loss_coeff:
+                raise NotImplementedError("Indexer KL requires the KL training kernels.")
+            if sp_size != 1 and not use_npu_fusions:
+                raise NotImplementedError("DeepSeek V4.1 Native training requires SP=1.")
 
         collective_check(check_settings)
-        if text.indexer_kl_loss_coeff:
-            raise NotImplementedError("Indexer KL requires the KL training kernels.")
-        if engine_config.parallel_plan is not None and engine_config.parallel_plan.sp_size != 1:
-            raise NotImplementedError("DeepSeek V4.1 Native training requires SP=1.")
         ac_config = engine_config.activation_checkpointing
         if ac_config.enabled:
             cls._validate_checkpointing(ac_config.use_reentrant)
         with super().init_context(config, engine_config):
             config._attn_implementation = "eager"
             state = cls._force_config_dtype_float32(config.text_config)
+            # The Engine calls on_parallelized inside this scope, before loading weights.
+            previous = vars(config).get("_use_npu_fusions")
+            config._use_npu_fusions = use_npu_fusions
             try:
                 yield
             finally:
+                if previous is None:
+                    del config._use_npu_fusions
+                else:
+                    config._use_npu_fusions = previous
                 cls._restore_config_dtype(config.text_config, state)
 
     @classmethod
     def get_default_parallel_plan(cls, **kwargs: Any) -> FSDPParallelPlan:
         return get_parallel_plan()
+
+    def on_parallelized(self, parallel_context: dict[str, Any]) -> None:
+        if not self.config._use_npu_fusions:
+            return
+
+        from . import npu
+
+        text = self.config.text_config
+        sp = parallel_context["sp"]
+        dispatcher = get_ops()
+        # Native RMSNorm rounds before scaling. Keep the model's FP32 scale and final cast.
+        rms_norm = dispatcher.get_impl("rms_norm").op_spec().kind is OpImplKind.CUSTOM
+        swiglu = dispatcher.get_impl("swiglu").op_spec().kind is OpImplKind.CUSTOM
+
+        # These optional kernels have no Torch provider. Keep the original methods if absent.
+        mhc_pre = mhc_post = False
+        if text.hc_mult == 4 and text.hidden_size % 128 == 0:
+            with suppress(RuntimeError):
+                dispatcher.get_impl("mhc_post")
+                mhc_post = True
+            if text.hc_sinkhorn_iters == 20:
+                with suppress(RuntimeError):
+                    dispatcher.get_impl("mhc_pre_sinkhorn_premix")
+                    mhc_pre = True
+
+        for module in self.modules():
+            if rms_norm and isinstance(module, DeepseekV41RMSNorm):
+                module.forward = MethodType(npu._fused_rms_norm, module)
+            if mhc_pre and isinstance(module, DeepseekV41DecoderLayer):
+                module._hc_pre = MethodType(npu._fused_mhc_pre, module)
+            if mhc_post and isinstance(module, HcPost):
+                module.forward = MethodType(npu._fused_mhc_post, module)
+            if swiglu and isinstance(module, DeepseekV41Expert):
+                module._activate = MethodType(npu._fused_shared_activation, module)
+            if swiglu and isinstance(module, GroupedMLP):
+                module.activation_func = MethodType(npu._fused_grouped_activation, module)
+
+        sparse_attention = False
+        with suppress(ValueError, RuntimeError):
+            npu.check_mla_config(text)
+            sparse_attention = dispatcher.get_impl("sparse_flash_mla").op_spec().kind is OpImplKind.CUSTOM
+        if not sparse_attention:
+            if sp["sp_size"] > 1:
+                raise NotImplementedError("DeepSeek V4.1 sequence parallelism requires fused sparse attention.")
+            return
+
+        indexer = False
+        if any(layer.attn.indexer is not None and layer.attn.compress_ratio > 0 for layer in self.layers):
+            try:
+                npu.check_indexer_kernels(text)
+                indexer = True
+            except (ValueError, RuntimeError) as exc:
+                logger.warning_rank0("Native Indexer may use substantial memory for long sequences: %s", exc)
+        npu.install_sequence_parallel(self, sp, use_fused_indexer=indexer, fused_rms_norm=rms_norm)
 
     def on_materialized(self) -> None:
         text = self.config.text_config
