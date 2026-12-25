@@ -1,29 +1,29 @@
 src/torchturbo/models/deepseek_v41/model.py
-  h_87520745a92e35 6,19,21,24,36-37,133-137,141-143,152-157,160,168,172,179-185,213-220
+  h_87520745a92e35 6,19,21,24,36-37,133-137,141-143,152-157,154-155,160,168,172,179-185,179,183,185,213-220
 src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
   h_87520745a92e35 11,18,24,342-355,447,526-528,593,637-639,821,890-899,1078,1120-1122,1157,1191-1192,1196-1197,1336,1518-1523,1526-1530,1555,1564
 src/torchturbo/models/deepseek_v41/npu.py
-  h_87520745a92e35 1-494
+  h_87520745a92e35 1-494,1-4,6-9,11-15,16-31,33-34,37-38,41-43,49,50,53,55-56,57-58,60,64-70,72-77,79,87,90,97-98,108,110-113,115-174,176-190,193-361,363-451,452-456,457-468,470-472,474-480,482-486,488,490-494
 tests/unit_tests/models/deepseek_v41/test_cann_compressor.py
-  h_87520745a92e35 1-45
+  h_87520745a92e35 1-45,1-5,7-32,33,35-45
 tests/unit_tests/models/deepseek_v41/test_fused_policy.py
-  h_87520745a92e35 1-358
+  h_87520745a92e35 1-358,1-13,15-32,34-35,42-52,56-66,69-71,73-74,76-80,83,85-161,163-168,170-171,173-180,186-217,219-238,241-245,249-253,255-260,265-266,280-301,302-307,309-317,319-328,330-336,342-346,355-358
 tests/unit_tests/models/deepseek_v41/test_mtp_config.py
-  h_87520745a92e35 5,14,17,19-52
+  h_87520745a92e35 5,14,17,19-52,19-41,43-52
 tests/unit_tests/models/deepseek_v41/test_packed_metadata.py
   h_87520745a92e35 131-176
 tests/unit_tests/models/deepseek_v41/test_sparse_contract.py
   h_87520745a92e35 1-70
 tests/unit_tests/ops/npu/test_deepseek_v41_compressor.py
-  h_87520745a92e35 1-54
+  h_87520745a92e35 1-54,1-10,12-19,24-26,28-46,48-54
 tests/unit_tests/ops/npu/test_deepseek_v41_fused_ops.py
-  h_87520745a92e35 1-259
+  h_87520745a92e35 1-259,1-21,24-66,68-128,130-171,174-259
 tests/unit_tests/ops/npu/test_deepseek_v41_lightning_indexer.py
   h_87520745a92e35 1-94
 tests/unit_tests/ops/npu/test_deepseek_v41_sparse_attention.py
   h_87520745a92e35 1-106
 tests/unit_tests/ops/test_deepseek_v41_npu_providers.py
-  h_87520745a92e35 11-12,85-160
+  h_87520745a92e35 11-12,85-160,85-153,156-160
 ---
 {
   "schema_version": "authorship/3.0.0",
