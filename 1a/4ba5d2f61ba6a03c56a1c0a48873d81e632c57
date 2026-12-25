@@ -1,0 +1,30 @@
+src/torchturbo/ops/providers/npu/cann_compressor.py
+  h_87520745a92e35 1-66
+src/torchturbo/ops/providers/npu/lightning_indexer_v2.py
+  h_87520745a92e35 1-50
+src/torchturbo/ops/providers/npu/mhc_post.py
+  h_87520745a92e35 1-44
+src/torchturbo/ops/providers/npu/mhc_pre_sinkhorn_premix.py
+  h_87520745a92e35 1-57
+src/torchturbo/ops/providers/npu/rms_norm.py
+  h_87520745a92e35 15,18
+src/torchturbo/ops/providers/npu/sparse_lightning_indexer.py
+  h_87520745a92e35 1-40
+src/torchturbo/ops/providers/npu/sparse_lightning_indexer_kl_loss_grad.py
+  h_87520745a92e35 1-85
+src/torchturbo/ops/providers/npu/swiglu.py
+  h_87520745a92e35 21,24
+tests/unit_tests/ops/test_deepseek_v41_npu_providers.py
+  h_87520745a92e35 1-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "1a4ba5d2f61ba6a03c56a1c0a48873d81e632c57",
+  "prompts": {},
+  "humans": {
+    "h_87520745a92e35": {
+      "author": "hailey-zhao <zhaohongyii@163.com>"
+    }
+  }
+}
