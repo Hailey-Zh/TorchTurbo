@@ -1,0 +1,22 @@
+scripts/runs/deepseek_v41/swift_text_sft.sh
+  h_87520745a92e35 1-11
+src/torchturbo/models/deepseek_v41/swift_template.py
+  h_87520745a92e35 1-16
+tests/integration_tests/deepseek_v41_sft.py
+  h_87520745a92e35 55
+tests/unit_tests/adapters/msswift/test_deepseek_v41.py
+  h_87520745a92e35 1-36
+tests/unit_tests/models/deepseek_v41/test_host_engram_engine.py
+  h_87520745a92e35 90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "52f54b325ac89a49eb0e033719acb07db9a14c5b",
+  "prompts": {},
+  "humans": {
+    "h_87520745a92e35": {
+      "author": "hailey-zhao <zhaohongyii@163.com>"
+    }
+  }
+}
