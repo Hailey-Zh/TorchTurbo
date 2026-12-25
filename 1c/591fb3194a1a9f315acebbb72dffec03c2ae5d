@@ -1,0 +1,40 @@
+src/torchturbo/models/deepseek_v41/model.py
+  h_87520745a92e35 14,18,20,23,130-137,141-142,149-152,161-163,167-170,177-190,218-225
+src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
+  h_87520745a92e35 11,18,24,342-355,447,526-528,593,637-639,821,890-899,1078,1120-1122,1157,1191-1192,1196-1197,1336,1518-1523,1526-1530,1555,1564
+src/torchturbo/models/deepseek_v41/npu.py
+  h_87520745a92e35 1-478
+src/torchturbo/models/deepseek_v41/parallel_plan.py
+  h_87520745a92e35 42
+tests/unit_tests/models/deepseek_v41/test_cann_compressor.py
+  h_87520745a92e35 1-45
+tests/unit_tests/models/deepseek_v41/test_fused_policy.py
+  h_87520745a92e35 1-328
+tests/unit_tests/models/deepseek_v41/test_mtp_config.py
+  h_87520745a92e35 5-6,15,18,20-62
+tests/unit_tests/models/deepseek_v41/test_packed_metadata.py
+  h_87520745a92e35 131-176
+tests/unit_tests/models/deepseek_v41/test_sparse_contract.py
+  h_87520745a92e35 1-70
+tests/unit_tests/ops/npu/test_deepseek_v41_compressor.py
+  h_87520745a92e35 1-54
+tests/unit_tests/ops/npu/test_deepseek_v41_fused_ops.py
+  h_87520745a92e35 1-259
+tests/unit_tests/ops/npu/test_deepseek_v41_lightning_indexer.py
+  h_87520745a92e35 1-94
+tests/unit_tests/ops/npu/test_deepseek_v41_sparse_attention.py
+  h_87520745a92e35 1-106
+tests/unit_tests/ops/test_deepseek_v41_npu_providers.py
+  h_87520745a92e35 11-12,85-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "1c591fb3194a1a9f315acebbb72dffec03c2ae5d",
+  "prompts": {},
+  "humans": {
+    "h_87520745a92e35": {
+      "author": "hailey-zhao <zhaohongyii@163.com>"
+    }
+  }
+}
