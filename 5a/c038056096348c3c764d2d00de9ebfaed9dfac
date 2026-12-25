@@ -1,0 +1,16 @@
+src/torchturbo/models/modules/moe/experts.py
+  h_87520745a92e35 217-219
+tests/unit_tests/models/test_moe_probability_weighting.py
+  h_87520745a92e35 57-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "5ac038056096348c3c764d2d00de9ebfaed9dfac",
+  "prompts": {},
+  "humans": {
+    "h_87520745a92e35": {
+      "author": "hailey-zhao <zhaohongyii@163.com>"
+    }
+  }
+}
