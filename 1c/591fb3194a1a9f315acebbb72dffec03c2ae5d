@@ -1,31 +1,31 @@
 src/torchturbo/models/deepseek_v41/model.py
-  h_87520745a92e35 14,18,20,23,130-137,141-142,149-152,161-163,167-170,177-190,218-225
+  h_87520745a92e35 14,18,20,23,130-137,130,141-142,149-152,161-163,167-170,177-190,177,182,190,218-225
 src/torchturbo/models/deepseek_v41/modeling_deepseek_v41.py
   h_87520745a92e35 11,18,24,342-355,447,526-528,593,637-639,821,890-899,1078,1120-1122,1157,1191-1192,1196-1197,1336,1518-1523,1526-1530,1555,1564
 src/torchturbo/models/deepseek_v41/npu.py
-  h_87520745a92e35 1-478
+  h_87520745a92e35 1-478,1-9,1-4,6-9,10-11,12-48,12-13,14-29,31-32,35-36,39-41,47,48,51-58,51,52-53,55,60-94,60-65,67-72,74,82,85,92-93,95-191,96-99,101-160,162-176,179-191,193,194-478,194-345,347-435,436-440,441-452,454-456,458-464,466-470,472,474-478
 src/torchturbo/models/deepseek_v41/parallel_plan.py
   h_87520745a92e35 42
 tests/unit_tests/models/deepseek_v41/test_cann_compressor.py
-  h_87520745a92e35 1-45
+  h_87520745a92e35 1-45,1-5,7-32,33,35-45
 tests/unit_tests/models/deepseek_v41/test_fused_policy.py
-  h_87520745a92e35 1-328
+  h_87520745a92e35 1-328,1-2,3-4,6-31,6-12,14-31,76-100,76-86,90-100,102-105,103-105,107-108,110-114,116-120,117,119-120,122-125,127-195,197-200,202-271,202,204-205,207-214,220-251,253-271,272-277,279-321,279-287,289-298,300-306,312-316,323-328,325-328
 tests/unit_tests/models/deepseek_v41/test_mtp_config.py
-  h_87520745a92e35 5-6,15,18,20-62
+  h_87520745a92e35 5-6,5,15,18,20-62,20-23,26-38,40,42-45,42-43,45,50-51,58-62
 tests/unit_tests/models/deepseek_v41/test_packed_metadata.py
   h_87520745a92e35 131-176
 tests/unit_tests/models/deepseek_v41/test_sparse_contract.py
   h_87520745a92e35 1-70
 tests/unit_tests/ops/npu/test_deepseek_v41_compressor.py
-  h_87520745a92e35 1-54
+  h_87520745a92e35 1-54,1-10,12-19,24-26,28-46,48-54
 tests/unit_tests/ops/npu/test_deepseek_v41_fused_ops.py
-  h_87520745a92e35 1-259
+  h_87520745a92e35 1-259,1-167,1-21,24-66,68-128,130-167,170-259,170-171,174-259
 tests/unit_tests/ops/npu/test_deepseek_v41_lightning_indexer.py
   h_87520745a92e35 1-94
 tests/unit_tests/ops/npu/test_deepseek_v41_sparse_attention.py
   h_87520745a92e35 1-106
 tests/unit_tests/ops/test_deepseek_v41_npu_providers.py
-  h_87520745a92e35 11-12,85-160
+  h_87520745a92e35 11-12,85-160,85-153,156-160
 ---
 {
   "schema_version": "authorship/3.0.0",
