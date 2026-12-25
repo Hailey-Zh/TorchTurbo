@@ -1,0 +1,28 @@
+scripts/runs/deepseek_v41/engine_sft.yaml
+  h_87520745a92e35 1-10
+scripts/runs/deepseek_v41/lf_text_sft.sh
+  h_87520745a92e35 1-11
+scripts/runs/deepseek_v41/text_sft_common.sh
+  h_87520745a92e35 1-88
+src/torchturbo/models/deepseek_v41/lf_template.py
+  h_87520745a92e35 1-15
+tests/integration_tests/deepseek_v41_sft.py
+  h_87520745a92e35 1-101
+tests/unit_tests/adapters/deepseek_v41.py
+  h_87520745a92e35 1-31
+tests/unit_tests/adapters/llamafactory_v0/test_deepseek_v41.py
+  h_87520745a92e35 1-44
+tests/unit_tests/models/deepseek_v41/test_host_engram_engine.py
+  h_87520745a92e35 90-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "6195210c0b2da469585cb33223b1d087ee7a6774",
+  "prompts": {},
+  "humans": {
+    "h_87520745a92e35": {
+      "author": "hailey-zhao <zhaohongyii@163.com>"
+    }
+  }
+}
